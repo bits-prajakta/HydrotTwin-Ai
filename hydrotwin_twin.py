@@ -235,14 +235,18 @@ section[data-testid="stSidebar"] button:hover {
     justify-content: space-between;
 }
 
-/* Enclosing White Container for Charts with Neat Border */
-.chart-card {
+/* Native Bordered Chart & Section Containers */
+div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF !important;
     border: 1px solid #E2E8F0 !important;
     border-radius: 12px !important;
-    padding: 16px 20px 10px 20px !important;
+    padding: 16px 18px 8px 18px !important;
     box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
-    margin-bottom: 16px !important;
+    margin-bottom: 14px !important;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] > div {
+    background-color: #FFFFFF !important;
 }
 
 .kpi-title {
@@ -527,17 +531,16 @@ if nav_selection == "1. Overview":
     chart_col, alert_col = st.columns([2.8, 1.2])
 
     with chart_col:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        fig_ec = plot_clean_line_chart(
-            x=df["time_h"],
-            y=df["EC_estimate_uScm"],
-            title="Water Quality Trend (Conductivity)",
-            y_label="Conductivity (µS/cm)",
-            color="#2563EB",
-            height=310
-        )
-        st.plotly_chart(fig_ec, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            fig_ec = plot_clean_line_chart(
+                x=df["time_h"],
+                y=df["EC_estimate_uScm"],
+                title="Water Quality Trend (Conductivity)",
+                y_label="Conductivity (µS/cm)",
+                color="#2563EB",
+                height=310
+            )
+            st.plotly_chart(fig_ec, use_container_width=True)
 
     with alert_col:
         st.markdown("""
@@ -611,24 +614,23 @@ elif nav_selection == "3. Water Quality":
     with q4:
         st.markdown(render_metric_card("Derived TDS", f"{tds_val:,.0f} mg/L", "0.65 × EC", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    fig_chem = go.Figure()
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2.4)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#059669", width=2.4)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#D97706", width=2.4)))
-    apply_chart_theme(fig_chem, title="Ionic Species Accumulation Over Time", height=350, x_title="Time (hours)", y_title="Concentration (mg/L)")
-    fig_chem.update_layout(
-        legend=dict(
-            orientation="h",
-            y=1.12,
-            x=0.5,
-            xanchor="center",
-            font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
-        ),
-        hovermode="x unified"
-    )
-    st.plotly_chart(fig_chem, use_container_width=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+    with st.container(border=True):
+        fig_chem = go.Figure()
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2.4)))
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#059669", width=2.4)))
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#D97706", width=2.4)))
+        apply_chart_theme(fig_chem, title="Ionic Species Accumulation Over Time", height=350, x_title="Time (hours)", y_title="Concentration (mg/L)")
+        fig_chem.update_layout(
+            legend=dict(
+                orientation="h",
+                y=1.12,
+                x=0.5,
+                xanchor="center",
+                font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+            ),
+            hovermode="x unified"
+        )
+        st.plotly_chart(fig_chem, use_container_width=True)
 
 
 # --- PAGE 4: PREDICTIONS ---
@@ -668,47 +670,46 @@ elif nav_selection == "5. Risk Analysis":
     with k3:
         st.markdown(render_metric_card("Correlated Minerals", "77.03%", "Permutation Importance", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    imp_data = pd.DataFrame({
-        "Feature": ["Mineral Cluster (EC, TDS, Cl, Hardness, Ca)", "Sulfate (SO₄)", "Basin pH", "Cycles (CoC)", "Blowdown Bleed"],
-        "Importance (%)": [77.03, 8.17, 6.00, 3.06, 2.62]
-    })
-    fig_imp = go.Figure(go.Bar(
-        x=imp_data["Importance (%)"],
-        y=imp_data["Feature"],
-        orientation="h",
-        marker=dict(
-            color="#2563EB",
-            line=dict(color="#1D4ED8", width=1.2)
-        ),
-        text=[f"  {v:.1f}%" for v in imp_data["Importance (%)"]],
-        textposition="outside",
-        textfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
-    ))
-    apply_chart_theme(fig_imp, title="Grouped Permutation Feature Importance", height=290, x_title="Relative Feature Importance (%)")
-    fig_imp.update_layout(
-        yaxis=dict(
-            autorange="reversed",
-            showline=True,
-            linewidth=1.2,
-            linecolor="#CBD5E1",
-            mirror=True,
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
-        ),
-        xaxis=dict(
-            range=[0, 90],
-            showline=True,
-            linewidth=1.2,
-            linecolor="#CBD5E1",
-            mirror=True,
-            showgrid=True,
-            gridcolor="#F1F5F9",
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
-        ),
-        margin=dict(l=10, r=40, t=50, b=45)
-    )
-    st.plotly_chart(fig_imp, use_container_width=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+    with st.container(border=True):
+        imp_data = pd.DataFrame({
+            "Feature": ["Mineral Cluster (EC, TDS, Cl, Hardness, Ca)", "Sulfate (SO₄)", "Basin pH", "Cycles (CoC)", "Blowdown Bleed"],
+            "Importance (%)": [77.03, 8.17, 6.00, 3.06, 2.62]
+        })
+        fig_imp = go.Figure(go.Bar(
+            x=imp_data["Importance (%)"],
+            y=imp_data["Feature"],
+            orientation="h",
+            marker=dict(
+                color="#2563EB",
+                line=dict(color="#1D4ED8", width=1.2)
+            ),
+            text=[f"  {v:.1f}%" for v in imp_data["Importance (%)"]],
+            textposition="outside",
+            textfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+        ))
+        apply_chart_theme(fig_imp, title="Grouped Permutation Feature Importance", height=290, x_title="Relative Feature Importance (%)")
+        fig_imp.update_layout(
+            yaxis=dict(
+                autorange="reversed",
+                showline=True,
+                linewidth=1.2,
+                linecolor="#CBD5E1",
+                mirror=True,
+                tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+            ),
+            xaxis=dict(
+                range=[0, 90],
+                showline=True,
+                linewidth=1.2,
+                linecolor="#CBD5E1",
+                mirror=True,
+                showgrid=True,
+                gridcolor="#F1F5F9",
+                tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+            ),
+            margin=dict(l=10, r=40, t=50, b=45)
+        )
+        st.plotly_chart(fig_imp, use_container_width=True)
 
 
 # --- PAGE 6: RECOMMENDATIONS ---
