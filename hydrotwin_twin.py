@@ -333,7 +333,28 @@ with st.sidebar:
         label_visibility="collapsed"
     )
 
-    st.markdown("<br><br>", unsafe_allow_html=True)
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.expander("⚙️ Quick Simulation Controls", expanded=False):
+        q_src = st.selectbox(
+            "Water Source",
+            list(WATER_PROFILES.keys()),
+            index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Municipal Water")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
+        )
+        q_pol = st.selectbox(
+            "Operating Policy",
+            ["Baseline", "Risk-aware", "Water-use optimization"],
+            index=["Baseline", "Risk-aware", "Water-use optimization"].index(curr_cfg.get("policy", "Risk-aware")) if curr_cfg.get("policy") in ["Baseline", "Risk-aware", "Water-use optimization"] else 1
+        )
+        q_load = st.number_input("IT Thermal Load (MW)", 0.0, 100.0, float(curr_cfg.get("thermal_load", 10.0)), 1.0)
+        q_dur = st.number_input("Duration (h)", 6.0, 336.0, float(curr_cfg.get("duration_h", 72.0)), 6.0)
+        if st.button("Apply Quick Settings", use_container_width=True):
+            new_c = dict(curr_cfg, source_name=q_src, policy=q_pol, thermal_load=q_load, duration_h=q_dur)
+            st.session_state["config"] = new_c
+            st.session_state["df"] = simulate_system(new_c)
+            st.session_state["selected_step"] = 0
+            st.rerun()
+
+    st.markdown("<br>", unsafe_allow_html=True)
     if st.button("Reset Simulation", use_container_width=True):
         st.session_state["config"] = dict(DEFAULT_CONFIG)
         st.session_state["df"] = simulate_system(st.session_state["config"])
@@ -646,14 +667,114 @@ elif nav_selection == "📄 8. Reports":
 
 # --- PAGE 9: SETTINGS ---
 elif nav_selection == "⚙️ 9. Settings":
-    st.markdown('<div class="page-title">Facility Configuration & Tariffs</div>', unsafe_allow_html=True)
+    st.markdown('<div class="page-title">Master Simulator Configuration & Parameters</div>', unsafe_allow_html=True)
     
-    s_col1, s_col2 = st.columns(2)
-    with s_col1:
-        st.number_input("IT Thermal Load (MW)", 1.0, 100.0, float(curr_cfg["thermal_load"]), step=1.0)
-        st.number_input("Basin Storage Capacity (m³)", 50.0, 5000.0, float(curr_cfg["basin_capacity_m3"]), step=50.0)
-    with s_col2:
-        st.number_input("Freshwater Tariff (₹/m³)", 10.0, 200.0, 45.0, step=5.0)
-        st.number_input("Chemical Conditioning (₹/m³)", 5.0, 100.0, 15.0, step=5.0)
+    with st.form("master_simulator_form"):
+        # Section 1: Water Source & Chemical Profile
+        st.markdown("##### 💧 1. Makeup Water Source & Profile")
+        s_c1, s_c2 = st.columns([1.5, 2.5])
+        with s_c1:
+            cfg_source = st.selectbox(
+                "Water Profile Source",
+                list(WATER_PROFILES.keys()),
+                index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Municipal Water")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
+            )
+        with s_c2:
+            src_p = WATER_PROFILES[cfg_source]
+            st.info(f"**Inflow Profile:** Conductivity: {src_p['EC']} µS/cm | Chloride: {src_p['Cl']} mg/L | Sulfate: {src_p['SO4']} mg/L")
 
-    st.success("Configuration validated and saved.")
+        # Section 2: Time & Hydraulics
+        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+        st.markdown("##### ⏱️ 2. Simulation Time & Basin Hydraulics")
+        t_c1, t_c2, t_c3, t_c4 = st.columns(4)
+        with t_c1:
+            cfg_dur = st.number_input("Duration (hours)", min_value=6.0, max_value=336.0, value=float(curr_cfg.get("duration_h", 72.0)), step=6.0)
+        with t_c2:
+            dt_opts = [0.1, 0.25, 0.5, 1.0, 2.0]
+            curr_dt = float(curr_cfg.get("dt_h", 0.5))
+            cfg_dt = st.selectbox("Timestep dt (h)", dt_opts, index=dt_opts.index(curr_dt) if curr_dt in dt_opts else 2)
+        with t_c3:
+            cfg_cap = st.number_input("Basin Capacity (m³)", min_value=20.0, max_value=10000.0, value=float(curr_cfg.get("basin_capacity_m3", 500.0)), step=25.0)
+        with t_c4:
+            cfg_init = st.number_input("Initial Volume (m³)", min_value=5.0, max_value=float(cfg_cap), value=min(float(curr_cfg.get("initial_volume_m3", 400.0)), float(cfg_cap)), step=25.0)
+
+        # Section 3: Thermal Load & Pumping
+        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+        st.markdown("##### ⚡ 3. Thermal Energy & Pumping Capacities")
+        p_c1, p_c2, p_c3, p_c4 = st.columns(4)
+        with p_c1:
+            cfg_load = st.number_input("IT Thermal Load (MW)", min_value=0.0, max_value=100.0, value=float(curr_cfg.get("thermal_load", 10.0)), step=1.0)
+        with p_c2:
+            cfg_evap = st.number_input("Evap Factor α (m³/MW·h)", min_value=0.1, max_value=5.0, value=float(curr_cfg.get("evaporation_factor", 1.5)), step=0.1)
+        with p_c3:
+            cfg_mup_cap = st.number_input("Max Makeup Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("makeup_capacity_m3_h", 25.0)), step=5.0)
+        with p_c4:
+            cfg_bd_cap = st.number_input("Max Blowdown Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("blowdown_capacity_m3_h", 18.0)), step=5.0)
+
+        # Section 4: Control Policy & Threshold Setpoints
+        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+        st.markdown("##### ⚖️ 4. Control Policy & Threshold Setpoints")
+        cp_c1, cp_c2, cp_c3, cp_c4 = st.columns(4)
+        with cp_c1:
+            pol_opts = ["Baseline", "Risk-aware", "Water-use optimization"]
+            curr_pol = curr_cfg.get("policy", "Risk-aware")
+            cfg_pol = st.selectbox("Control Policy", pol_opts, index=pol_opts.index(curr_pol) if curr_pol in pol_opts else 1)
+        with cp_c2:
+            cfg_ec_low = st.number_input("EC Low Setpoint (µS/cm)", min_value=100.0, max_value=5000.0, value=float(curr_cfg.get("ec_low", 1150.0)), step=25.0)
+        with cp_c3:
+            cfg_ec_high = st.number_input("EC High Setpoint (µS/cm)", min_value=float(cfg_ec_low) + 20.0, max_value=10000.0, value=max(float(curr_cfg.get("ec_high", 1290.0)), float(cfg_ec_low) + 20.0), step=25.0)
+        with cp_c4:
+            cfg_wqri_trig = st.slider("WQRI Risk Trigger", min_value=0.10, max_value=1.00, value=float(curr_cfg.get("wqri_trigger", 0.60)), step=0.05)
+
+        m_opt1, m_opt2 = st.columns(2)
+        with m_opt1:
+            cfg_makeup_mode = st.radio("Makeup Valve Actuation Mode", ["Target Level", "Continuous"], index=0 if curr_cfg.get("makeup_mode", "Target Level") == "Target Level" else 1, horizontal=True)
+        with m_opt2:
+            cfg_gate_bd = st.checkbox("Gate Blowdown on Makeup (Interlock)", value=bool(curr_cfg.get("gate_blowdown_on_makeup", True)))
+
+        # Section 5: Tariffs
+        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+        st.markdown("##### 💰 5. Municipal Tariffs & Maintenance Penalties")
+        tf_c1, tf_c2, tf_c3, tf_c4 = st.columns(4)
+        with tf_c1:
+            cfg_cost_w = st.number_input("Freshwater Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("water_tariff_inr_m3", 45.0)), step=5.0)
+        with tf_c2:
+            cfg_cost_s = st.number_input("Sewer Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("sewer_tariff_inr_m3", 30.0)), step=5.0)
+        with tf_c3:
+            cfg_cost_chem = st.number_input("Chemical Cost (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("chemical_cost_inr_m3", 15.0)), step=5.0)
+        with tf_c4:
+            cfg_cost_desc = st.number_input("Descaling Penalty (₹/event)", min_value=0.0, max_value=50000.0, value=float(curr_cfg.get("descaling_penalty_inr", 2500.0)), step=250.0)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+        btn_apply = st.form_submit_button("💾 Apply All Parameters & Re-Run Full Simulator", type="primary", use_container_width=True)
+        
+        if btn_apply:
+            new_full_cfg = {
+                "source_name": cfg_source,
+                "duration_h": cfg_dur,
+                "dt_h": cfg_dt,
+                "basin_capacity_m3": cfg_cap,
+                "initial_volume_m3": cfg_init,
+                "thermal_load": cfg_load,
+                "evaporation_factor": cfg_evap,
+                "makeup_capacity_m3_h": cfg_mup_cap,
+                "blowdown_capacity_m3_h": cfg_bd_cap,
+                "policy": cfg_pol,
+                "ec_low": cfg_ec_low,
+                "ec_high": cfg_ec_high,
+                "wqri_trigger": cfg_wqri_trig,
+                "makeup_mode": cfg_makeup_mode,
+                "gate_blowdown_on_makeup": cfg_gate_bd,
+                "water_tariff_inr_m3": cfg_cost_w,
+                "sewer_tariff_inr_m3": cfg_cost_s,
+                "chemical_cost_inr_m3": cfg_cost_chem,
+                "descaling_penalty_inr": cfg_cost_desc,
+            }
+            # Merge with default config to ensure all keys present
+            merged_cfg = dict(DEFAULT_CONFIG, **new_full_cfg)
+            st.session_state["config"] = merged_cfg
+            st.session_state["df"] = simulate_system(merged_cfg)
+            st.session_state["selected_step"] = 0
+            st.success("✅ Parameters successfully applied! Simulator re-run with new parameters.")
+            time.sleep(0.5)
+            st.rerun()
