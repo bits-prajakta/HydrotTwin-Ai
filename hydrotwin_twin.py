@@ -1,7 +1,7 @@
 """
 HYDROTWIN-AI: Modern Minimalist Digital Twin Platform
 A user-friendly, clean SaaS interface with minimal text, crisp KPI cards,
-and an intuitive 9-section sidebar navigation.
+and an intuitive 9-section sidebar navigation matching the modern reference UI.
 """
 
 import os
@@ -47,7 +47,7 @@ html, body, [class*="css"], .stApp {
 
 .block-container {
     max-width: 1600px !important;
-    padding-top: 1.5rem !important;
+    padding-top: 1.4rem !important;
     padding-bottom: 2rem !important;
     padding-left: 2.5rem !important;
     padding-right: 2.5rem !important;
@@ -64,26 +64,27 @@ section[data-testid="stSidebar"] > div {
     padding-top: 1.2rem !important;
 }
 
-/* Sidebar App Header */
+/* Sidebar App Brand */
 .sidebar-brand {
     font-size: 1.45rem;
     font-weight: 700;
     color: #0F172A;
     letter-spacing: -0.02em;
     margin-bottom: 1.2rem;
-    padding-left: 0.2rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    padding-left: 0.3rem;
 }
 
-/* Modern Radio Menu */
-section[data-testid="stSidebar"] [data-testid="stRadio"] > div {
+/* Hide Radio Circle Bullets Completely */
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
+    display: none !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
     gap: 4px !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    padding: 8px 12px !important;
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label {
+    padding: 9px 14px !important;
     border-radius: 8px !important;
     font-size: 0.92rem !important;
     font-weight: 500 !important;
@@ -95,32 +96,45 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] label {
     background: transparent !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
     background-color: #E2E8F0 !important;
     color: #0F172A !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-    background-color: #E0E7FF !important;
-    color: #2563EB !important;
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+    background-color: #DBEAFE !important;
+    color: #1D4ED8 !important;
     font-weight: 600 !important;
 }
 
-/* Hide Radio Circles */
-section[data-testid="stSidebar"] [data-testid="stRadio"] input {
-    display: none !important;
-}
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
     padding-left: 0 !important;
 }
 
-/* Page Title Styling */
+/* Sidebar Action Buttons (Clean White Border Profile) */
+section[data-testid="stSidebar"] button {
+    background-color: #FFFFFF !important;
+    color: #334155 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03) !important;
+    transition: all 0.15s ease !important;
+}
+
+section[data-testid="stSidebar"] button:hover {
+    background-color: #F1F5F9 !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+/* Page Header */
 .page-title {
-    font-size: 1.6rem;
+    font-size: 1.55rem;
     font-weight: 700;
     color: #0F172A;
-    margin-bottom: 1.2rem;
-    letter-spacing: -0.02em;
+    margin-bottom: 1.1rem;
+    letter-spacing: -0.015em;
 }
 
 /* Metric Cards */
@@ -128,9 +142,9 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] 
     background-color: #FFFFFF;
     border: 1px solid #E5E9F2;
     border-radius: 12px;
-    padding: 18px 20px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    margin-bottom: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    margin-bottom: 14px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -141,23 +155,23 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] 
     font-size: 0.82rem;
     font-weight: 500;
     color: #64748B;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     text-transform: capitalize;
 }
 
 .kpi-value {
-    font-size: 1.75rem;
+    font-size: 1.7rem;
     font-weight: 700;
     color: #0F172A;
     line-height: 1.2;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .status-badge {
     display: inline-block;
-    padding: 4px 10px;
+    padding: 3px 10px;
     border-radius: 9999px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 600;
     width: fit-content;
 }
@@ -187,42 +201,27 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] 
     background-color: #FFFFFF;
     border: 1px solid #E5E9F2;
     border-radius: 12px;
-    padding: 18px 20px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
     height: 100%;
 }
 
 .alert-title {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: #0F172A;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 
 .alert-item {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: #334155;
-    padding: 10px 0;
+    padding: 9px 0;
     border-bottom: 1px solid #F1F5F9;
 }
 
 .alert-item:last-child {
     border-bottom: none;
-}
-
-/* Logout button at sidebar bottom */
-.logout-btn {
-    margin-top: 2rem;
-    padding: 8px 16px;
-    background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 8px;
-    color: #475569;
-    font-size: 0.88rem;
-    font-weight: 500;
-    text-align: center;
-    cursor: pointer;
-    width: 100%;
 }
 </style>
 """
@@ -241,9 +240,6 @@ if "df" not in st.session_state:
 if "selected_step" not in st.session_state:
     st.session_state["selected_step"] = 0
 
-if "twin_mode" not in st.session_state:
-    st.session_state["twin_mode"] = "2D Schematic"
-
 curr_cfg = st.session_state["config"]
 df = st.session_state["df"]
 sim_metrics = compute_simulation_metrics(df, curr_cfg)
@@ -251,7 +247,7 @@ current_row = df.iloc[min(st.session_state["selected_step"], len(df) - 1)]
 
 
 # =========================================================
-# 3. SIDEBAR NAVIGATION (9 SECTIONS MATCHING DESIGN)
+# 3. SIDEBAR NAVIGATION (9 CLEAN SECTIONS)
 # =========================================================
 with st.sidebar:
     st.markdown('<div class="sidebar-brand">HydroTwin-AI</div>', unsafe_allow_html=True)
@@ -278,6 +274,17 @@ with st.sidebar:
         st.session_state["df"] = simulate_system(st.session_state["config"])
         st.session_state["selected_step"] = 0
         st.rerun()
+
+
+# Helper to render clean metric card HTML
+def render_metric_card(title: str, value: str, badge_text: str, badge_class: str = "status-normal"):
+    return f"""
+    <div class="kpi-card">
+        <div class="kpi-title">{title}</div>
+        <div class="kpi-value">{value}</div>
+        <div class="status-badge {badge_class}">{badge_text}</div>
+    </div>
+    """
 
 
 # Helper function to plot clean modern charts
@@ -315,19 +322,8 @@ def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fil
     return fig
 
 
-# Helper to render clean metric card HTML
-def render_metric_card(title: str, value: str, badge_text: str, badge_class: str = "status-normal"):
-    return f"""
-    <div class="kpi-card">
-        <div class="kpi-title">{title}</div>
-        <div class="kpi-value">{value}</div>
-        <div class="status-badge {badge_class}">{badge_text}</div>
-    </div>
-    """
-
-
 # =========================================================
-# 4. VIEW CONTROLLER (MODULAR 9 PAGES)
+# 4. VIEW CONTROLLER (9 SECTIONS MATCHING DESIGN)
 # =========================================================
 
 # --- PAGE 1: OVERVIEW (EXACT MATCH TO DESIGN SCREENSHOT) ---
@@ -339,7 +335,7 @@ if nav_selection == "🏠 1. Overview":
     with r1_c1:
         wqri_val = current_row["WQRI_provisional"]
         b_class = "status-low-risk" if wqri_val < 0.45 else ("status-warning" if wqri_val < 0.60 else "status-critical")
-        b_text = "Status: Low Risk" if wqri_val < 0.45 else ("Status: Elevated" if wqri_val < 0.60 else "Status: High Risk")
+        b_text = "Status: Low Risk" if wqri_val < 0.45 else ("Status: Warning" if wqri_val < 0.60 else "Status: Critical")
         st.markdown(render_metric_card("Water Quality Risk", f"{wqri_val:.3f}", b_text, b_class), unsafe_allow_html=True)
 
     with r1_c2:
@@ -367,11 +363,10 @@ if nav_selection == "🏠 1. Overview":
         st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Normal", "status-normal"), unsafe_allow_html=True)
         
     with r2_c3:
-        st.empty() # Placeholder for spacing
+        st.empty()
 
     with r2_c4:
-        sys_status = "Active" if current_row["blowdown_active"] else "Active"
-        st.markdown(render_metric_card("System Status", sys_status, "Status: Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("System Status", "Active", "Status: Normal", "status-normal"), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
@@ -418,7 +413,7 @@ elif nav_selection == "⛲ 2. Digital Twin":
     # Metrics Bar
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Basin Water Level", f"{current_row['basin_volume_m3']:.1f} m³", f"{current_row['basin_fill_pct']:.0f}%")
-    m2.metric("Water Age", f"{current_row.get('water_age_h', 12.4):.1f} h")
+    m2.metric("Water Age", f"{current_row.get('mean_water_age_h', 12.4):.1f} h")
     m3.metric("Cooling Efficiency", f"{sim_metrics.get('cooling_efficiency_pct', 96.9):.1f}%")
     m4.metric("Blowdown Status", "OPEN" if current_row["blowdown_active"] else "CLOSED")
 
@@ -435,27 +430,32 @@ elif nav_selection == "⛲ 2. Digital Twin":
 elif nav_selection == "💧 3. Water Quality":
     st.markdown('<div class="page-title">Water Chemistry & Kinetics</div>', unsafe_allow_html=True)
     
+    # Calculate mmol/L from mg/L
+    cl_mmol = current_row["Cl_mg_l"] / 35.453
+    so4_mmol = current_row["SO4_mg_l"] / 96.06
+    ca_mmol = current_row["Ca_mg_l"] / 40.078
+    tds_val = current_row.get("TDS_mg_l", 0.65 * current_row["EC_estimate_uScm"])
+
     q1, q2, q3, q4 = st.columns(4)
     with q1:
-        st.markdown(render_metric_card("Chloride (Cl⁻)", f"{current_row['chloride_mmol_L']:.2f} mmol/L", "Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Chloride (Cl⁻)", f"{cl_mmol:.2f} mmol/L", f"{current_row['Cl_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
     with q2:
-        st.markdown(render_metric_card("Sulfate (SO₄²⁻)", f"{current_row['sulfate_mmol_L']:.2f} mmol/L", "Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Sulfate (SO₄²⁻)", f"{so4_mmol:.2f} mmol/L", f"{current_row['SO4_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
     with q3:
-        st.markdown(render_metric_card("Calcium (Ca²⁺)", f"{current_row['calcium_mmol_L']:.2f} mmol/L", "Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Calcium (Ca²⁺)", f"{ca_mmol:.2f} mmol/L", f"{current_row['Ca_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
     with q4:
-        tds_val = 0.65 * current_row["EC_estimate_uScm"]
         st.markdown(render_metric_card("Derived TDS", f"{tds_val:,.0f} mg/L", "0.65 × EC", "status-normal"), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
     fig_chem = go.Figure()
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["chloride_mmol_L"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["sulfate_mmol_L"], name="Sulfate (SO₄²⁻)", line=dict(color="#10B981", width=2)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["calcium_mmol_L"], name="Calcium (Ca²⁺)", line=dict(color="#F59E0B", width=2)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#10B981", width=2)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#F59E0B", width=2)))
     fig_chem.update_layout(
-        title="Ionic Species Accumulation (mmol/L)",
+        title="Ionic Species Accumulation (mg/L)",
         paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", height=350,
         xaxis=dict(showgrid=True, gridcolor="#F1F5F9"),
-        yaxis=dict(title="Concentration (mmol/L)", showgrid=True, gridcolor="#F1F5F9"),
+        yaxis=dict(title="Concentration (mg/L)", showgrid=True, gridcolor="#F1F5F9"),
         legend=dict(orientation="h", y=1.1)
     )
     st.plotly_chart(fig_chem, use_container_width=True)
@@ -490,10 +490,10 @@ elif nav_selection == "⚠️ 5. Risk Analysis":
     
     k1, k2, k3 = st.columns(3)
     with k1:
-        sri_val = current_row.get("Ryznar_Index", 6.8)
+        sri_val = current_row.get("SRI_scaling_index", 6.8)
         st.markdown(render_metric_card("Ryznar Index (SRI)", f"{sri_val:.2f}", "Neutral / Balanced", "status-normal"), unsafe_allow_html=True)
     with k2:
-        cri_val = current_row.get("Larson_Skold_Index", 0.95)
+        cri_val = current_row.get("CRI_corrosion_index", 0.95)
         st.markdown(render_metric_card("Larson-Skold (CRI)", f"{cri_val:.2f}", "Mild Corrosive", "status-normal"), unsafe_allow_html=True)
     with k3:
         st.markdown(render_metric_card("Correlated Minerals", "77.03%", "Permutation Importance", "status-normal"), unsafe_allow_html=True)
@@ -545,13 +545,13 @@ elif nav_selection == "🔀 7. Simulation":
 
     comp_df = compare_policies(curr_cfg)
     st.dataframe(
-        comp_df[["policy", "total_makeup_m3", "net_basin_dV_m3", "true_water_saved_m3", "max_ec_uScm", "maintenance_cost_inr"]].rename(columns={
+        comp_df[["policy", "total_makeup_m3", "net_basin_volume_change_m3", "true_water_saved_vs_baseline_m3", "max_ec_uScm", "total_cost_inr"]].rename(columns={
             "policy": "Policy",
             "total_makeup_m3": "Makeup (m³)",
-            "net_basin_dV_m3": "Net Basin ΔV (m³)",
-            "true_water_saved_m3": "True Water Saved (m³)",
+            "net_basin_volume_change_m3": "Net Basin ΔV (m³)",
+            "true_water_saved_vs_baseline_m3": "True Water Saved (m³)",
             "max_ec_uScm": "Peak EC (µS/cm)",
-            "maintenance_cost_inr": "Cost (₹)"
+            "total_cost_inr": "Cost (₹)"
         }),
         use_container_width=True,
         hide_index=True
@@ -568,7 +568,7 @@ elif nav_selection == "📄 8. Reports":
     with rep2:
         st.markdown(render_metric_card("Total Makeup Consumed", f"{sim_metrics['total_makeup_m3']:.1f} m³", "Standard 72h Run", "status-normal"), unsafe_allow_html=True)
     with rep3:
-        st.markdown(render_metric_card("Net Operating Cost", f"₹{sim_metrics['maintenance_cost_inr']:,.0f}", "Assumed Tariffs", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Net Operating Cost", f"₹{sim_metrics['total_cost_inr']:,.0f}", "Assumed Tariffs", "status-normal"), unsafe_allow_html=True)
 
     csv_data = df.to_csv(index=False).encode('utf-8')
     st.download_button(
