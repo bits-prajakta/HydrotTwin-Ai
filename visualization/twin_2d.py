@@ -233,21 +233,21 @@ function drawPnd() {{
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }}
 
-  // Coordinate Anchor Ratios with guaranteed non-overlapping layout
-  const ctX = w * 0.38, ctY = Math.max(25, h * 0.12), ctW = 220, ctH = 85;
-  const basinX = w * 0.38, basinY = Math.max(ctY + ctH + 30, h * 0.40), basinW = 220, basinH = 145;
-  const srcX = w * 0.08, srcY = basinY - 20, srcW = 120, srcH = 150;
-  const sumpX = w * 0.10, sumpY = Math.min(h - 75, basinY + basinH + 20), sumpW = 100, sumpH = 65;
+  // Coordinate Anchor Ratios with clean orthogonal flow
+  const ctX = w * 0.35, ctY = Math.max(25, h * 0.10), ctW = 230, ctH = 80;
+  const basinX = w * 0.35, basinY = Math.max(ctY + ctH + 35, h * 0.38), basinW = 230, basinH = 135;
+  const srcX = w * 0.06, srcY = basinY - 20, srcW = 120, srcH = 145;
+  const sumpX = w * 0.08, sumpY = Math.min(h - 75, basinY + basinH + 25), sumpW = 100, sumpH = 65;
 
-  // Data Center placed in upper-right aligned with Cooling Tower loop
-  const dcW = 150, dcH = 90;
-  const dcX = Math.min(w - dcW - 20, w * 0.78);
-  const dcY = ctY + 5;
+  // Data Center placed on the right, spanning the cooling loop
+  const dcW = 150, dcH = 175;
+  const dcX = Math.min(w - dcW - 25, w * 0.76);
+  const dcY = ctY + 20;
 
-  // Online Sensors Station placed strictly below Data Center with guaranteed vertical clearance
-  const sensorW = 270, sensorH = 145;
-  const sensorX = Math.min(w - sensorW - 15, Math.max(basinX + basinW + 40, w * 0.67));
-  const sensorY = Math.max(basinY + 5, dcY + dcH + 35);
+  // Online Water Quality Analyzer skid mounted at bottom right below the supply line
+  const sensorW = Math.min(360, w * 0.38), sensorH = 135;
+  const sensorX = Math.min(w - sensorW - 15, Math.max(basinX + basinW + 30, w * 0.60));
+  const sensorY = Math.max(dcY + dcH + 25, Math.min(h - sensorH - 15, basinY + 110));
 
   // 1. Draw Makeup Source Tank
   ctx.fillStyle = "#164e63";
@@ -324,11 +324,14 @@ function drawPnd() {{
 
   ctx.fillStyle = "#f97316";
   ctx.font = "bold 13px sans-serif";
-  ctx.fillText("DATA CENTER", dcX + 16, dcY + 25);
+  ctx.fillText("DATA CENTER", dcX + 16, dcY + 28);
   ctx.font = "11px sans-serif";
   ctx.fillStyle = "#fed7aa";
-  ctx.fillText("IT Load: " + data.thermal_load.toFixed(1) + " MW", dcX + 16, dcY + 48);
-  ctx.fillText("Cooling: Evaporative Loop", dcX + 16, dcY + 68);
+  ctx.fillText("IT Load: " + data.thermal_load.toFixed(1) + " MW", dcX + 16, dcY + 52);
+  ctx.fillText("Cooling: Evaporative Loop", dcX + 16, dcY + 72);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText("Return: Warm Water", dcX + 16, dcY + 110);
+  ctx.fillText("Supply: Chilled Water", dcX + 16, dcY + 150);
 
   // 5. Draw Discharge Sump Well
   ctx.fillStyle = "#1e293b";
@@ -396,47 +399,39 @@ function drawPnd() {{
   }}
 
   // 1. Makeup Line (Source -> Valve -> Basin)
+  const makeupY = basinY + 45;
   const makeupPts = [
-    {{ x: srcX + srcW, y: srcY + 80 }},
-    {{ x: basinX - 60, y: srcY + 80 }},
-    {{ x: basinX - 60, y: basinY + 50 }},
-    {{ x: basinX, y: basinY + 50 }}
+    {{ x: srcX + srcW, y: makeupY }},
+    {{ x: basinX, y: makeupY }}
   ];
   drawPipe(makeupPts, "#16a34a", data.makeup_flow, data.makeup_active);
 
-  // 2. Cold Water Supply Line (Basin -> Sensor Station -> Data Center)
-  const pipeMidX = (basinX + basinW + sensorX) / 2;
+  // 2. Cold Water Supply Line (Basin -> Data Center) - Clean Straight Horizontal Pipe
+  const supplyY = basinY + 55;
   const supplyPts = [
-    {{ x: basinX + basinW, y: basinY + 35 }},
-    {{ x: pipeMidX, y: basinY + 35 }},
-    {{ x: pipeMidX, y: dcY + dcH - 25 }},
-    {{ x: dcX, y: dcY + dcH - 25 }}
+    {{ x: basinX + basinW, y: supplyY }},
+    {{ x: dcX, y: supplyY }}
   ];
   drawPipe(supplyPts, "#0284c7", 25.0, true);
 
-  // Sensor sampling tap from supply manifold into Sensor Station
-  const tapPts = [
-    {{ x: pipeMidX, y: basinY + 35 }},
-    {{ x: sensorX, y: basinY + 35 }}
-  ];
-  drawPipe(tapPts, "#38bdf8", 5.0, true);
-
-  // 3. Warm Water Return Line (DC -> Cooling Tower)
+  // 3. Warm Water Return Line (Data Center -> Cooling Tower) - Clean Straight Horizontal Pipe
+  const returnY = ctY + 40;
   const returnPts = [
-    {{ x: dcX, y: ctY + 45 }},
-    {{ x: ctX + ctW, y: ctY + 45 }}
+    {{ x: dcX, y: returnY }},
+    {{ x: ctX + ctW, y: returnY }}
   ];
   drawPipe(returnPts, "#ea580c", 25.0, true);
 
-  // 4. Blowdown Line (Basin bottom -> Sump Well)
+  // 4. Blowdown Line (Basin bottom -> Discharge Sump)
+  const blowdownY = sumpY + 32;
   const blowdownPts = [
-    {{ x: basinX + 40, y: basinY + basinH }},
-    {{ x: basinX + 40, y: sumpY + 35 }},
-    {{ x: sumpX + sumpW, y: sumpY + 35 }}
+    {{ x: basinX + 45, y: basinY + basinH }},
+    {{ x: basinX + 45, y: blowdownY }},
+    {{ x: sumpX + sumpW, y: blowdownY }}
   ];
   drawPipe(blowdownPts, "#d97706", data.blowdown_flow, data.blowdown_active);
 
-  // --- Draw Valves ---
+  // --- Draw Inline Flow Control Valves ---
   function drawValve(x, y, label, isOpen) {{
     ctx.fillStyle = isOpen ? "#22c55e" : "#64748b";
     ctx.strokeStyle = "#ffffff";
@@ -468,10 +463,37 @@ function drawPnd() {{
     ctx.fillText(label + ": " + (isOpen ? "OPEN" : "CLOSED"), x - 26, y + 20);
   }}
 
-  drawValve(basinX - 60, srcY + 80, "FCV-101", data.makeup_active);
-  drawValve(basinX + 40, sumpY + 35, "BDV-201", data.blowdown_active);
+  drawValve((srcX + srcW + basinX) / 2, makeupY, "FCV-101", data.makeup_active);
+  drawValve((sumpX + sumpW + basinX + 45) / 2, blowdownY, "BDV-201", data.blowdown_active);
 
-  // --- Draw Sensor Display Station ---
+  // --- Inline Water Quality Sensor Probe (AIT-101) on Supply Line ---
+  const probeX = Math.min(dcX - 35, sensorX + 45);
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(probeX, supplyY, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("QIT", probeX, supplyY - 1);
+  ctx.fillText("101", probeX, supplyY + 9);
+  ctx.textAlign = "left";
+
+  // Dotted Telemetry Signal Cable to Analyzer Skid
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(probeX, supplyY + 13);
+  ctx.lineTo(probeX, sensorY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // --- Draw Online Water Quality Analyzer Skid ---
   ctx.fillStyle = "#1e293b";
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 1.5;
@@ -480,16 +502,25 @@ function drawPnd() {{
 
   ctx.fillStyle = "#38bdf8";
   ctx.font = "bold 12px sans-serif";
-  ctx.fillText("ONLINE WATER QUALITY SENSORS", sensorX + 12, sensorY + 20);
+  ctx.fillText("ONLINE WATER QUALITY ANALYZER (AIT-101)", sensorX + 14, sensorY + 22);
+
+  // Clean 2-Column Telemetry Display
   ctx.font = "11px monospace";
   ctx.fillStyle = "#f8fafc";
-  ctx.fillText("pH: " + data.ph.toFixed(2) + "  | TDS: " + data.tds.toFixed(0) + " mg/L", sensorX + 12, sensorY + 38);
-  ctx.fillText("Hardness: " + data.hardness.toFixed(0) + " mg/L | EC: " + data.ec.toFixed(0) + " µS/cm", sensorX + 12, sensorY + 54);
-  ctx.fillText("WQRI: " + data.wqri.toFixed(3) + " | Cooling Eff: " + data.cooling_eff.toFixed(1) + "%", sensorX + 12, sensorY + 70);
-  ctx.fillText("SRI (Scaling):   " + data.sri.toFixed(3), sensorX + 12, sensorY + 86);
-  ctx.fillText("CRI (Corrosion): " + data.cri.toFixed(3), sensorX + 12, sensorY + 102);
-  ctx.fillText("Cl: " + data.cl.toFixed(3) + " | SO4: " + data.so4.toFixed(3) + " mmol/L", sensorX + 12, sensorY + 118);
-  ctx.fillText("Water Age: " + (data.mean_water_age_h != null ? data.mean_water_age_h.toFixed(1) : "0.0") + " h", sensorX + 12, sensorY + 134);
+  const col1X = sensorX + 14;
+  const col2X = sensorX + sensorW * 0.52;
+
+  ctx.fillText("pH: " + data.ph.toFixed(2), col1X, sensorY + 44);
+  ctx.fillText("EC: " + data.ec.toFixed(0) + " µS/cm", col1X, sensorY + 62);
+  ctx.fillText("TDS: " + data.tds.toFixed(0) + " mg/L", col1X, sensorY + 80);
+  ctx.fillText("Hardness: " + data.hardness.toFixed(0) + " mg/L", col1X, sensorY + 98);
+  ctx.fillText("Cl: " + data.cl.toFixed(3) + " mmol/L", col1X, sensorY + 116);
+
+  ctx.fillText("WQRI: " + data.wqri.toFixed(3), col2X, sensorY + 44);
+  ctx.fillText("SRI:  " + data.sri.toFixed(3) + " (Scale)", col2X, sensorY + 62);
+  ctx.fillText("CRI:  " + data.cri.toFixed(3) + " (Corros)", col2X, sensorY + 80);
+  ctx.fillText("Cooling Eff: " + data.cooling_eff.toFixed(1) + "%", col2X, sensorY + 98);
+  ctx.fillText("SO4: " + data.so4.toFixed(3) + " mmol/L", col2X, sensorY + 116);
 }}
 
 function updateHud(step) {{
