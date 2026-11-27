@@ -519,12 +519,24 @@ elif nav_selection == "2. Digital Twin":
         st.session_state["selected_step"] = step_idx
         current_row = df.iloc[step_idx]
 
-    # Metrics Bar
+    # Metrics Bar (Styled using consistent SaaS KPI Cards)
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Basin Water Level", f"{current_row['basin_volume_m3']:.1f} m³", f"{current_row['basin_fill_pct']:.0f}%")
-    m2.metric("Water Age", f"{current_row.get('mean_water_age_h', 12.4):.1f} h")
-    m3.metric("Cooling Efficiency", f"{sim_metrics.get('cooling_efficiency_pct', 96.9):.1f}%")
-    m4.metric("Blowdown Status", "OPEN" if current_row["blowdown_active"] else "CLOSED")
+    with m1:
+        fill_badge = f"Fill: {current_row['basin_fill_pct']:.0f}%"
+        fill_class = "status-normal" if current_row['basin_fill_pct'] >= 30 else "status-warning"
+        st.markdown(render_metric_card("Basin Water Level", f"{current_row['basin_volume_m3']:.1f} m³", fill_badge, fill_class), unsafe_allow_html=True)
+    with m2:
+        water_age = current_row.get('mean_water_age_h', 0.0)
+        age_badge = "Status: Normal" if water_age < 48 else "Status: Aged"
+        st.markdown(render_metric_card("Water Age", f"{water_age:.1f} h", age_badge, "status-normal"), unsafe_allow_html=True)
+    with m3:
+        eff_pct = sim_metrics.get('cooling_efficiency_pct', 96.9)
+        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Optimal", "status-normal"), unsafe_allow_html=True)
+    with m4:
+        is_bd = bool(current_row.get("blowdown_active", False))
+        bd_text = "Bleed Active" if is_bd else "Status: Normal"
+        bd_class = "status-warning" if is_bd else "status-normal"
+        st.markdown(render_metric_card("Blowdown Status", "OPEN" if is_bd else "CLOSED", bd_text, bd_class), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
     if "3D" in view_opt:
