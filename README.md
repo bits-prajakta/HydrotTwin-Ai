@@ -239,19 +239,7 @@ HydroTwin-AI uses **real-input-driven boundary conditions**:
 
 ---
 
-## 📖 Citation
 
-If you use HydroTwin-AI in your research or presentation, please cite:
-
-```bibtex
-@article{dhuri2026hydrotwin,
-  title={HydroTwin: An AI-Driven Digital Twin Framework for Water-Quality-Aware Cooling with Predictive Water Aging and Water Risk Index in Sustainable Data Centers},
-  author={Dhuri, Prajakta},
-  journal={Advanced Thermal Systems & Industrial Digital Twins Laboratory},
-  year={2026},
-  url={https://github.com/bits-prajakta/HydrotTwin-Ai}
-}
-```
 
 ---
 *Developed with rigor for sustainable hyperscale data center infrastructure.*
