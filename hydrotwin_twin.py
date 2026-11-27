@@ -64,14 +64,6 @@ div[data-testid="stExpander"] summary span:first-child {
     letter-spacing: normal !important;
 }
 
-/* Main App & Canvas Background */
-.stApp,
-[data-testid="stAppViewContainer"],
-[data-testid="stMain"],
-.main {
-    background-color: #DCE6F2 !important;
-}
-
 /* Streamlit Header & Top Padding Fix */
 header[data-testid="stHeader"] {
     background: transparent !important;
@@ -84,17 +76,16 @@ header[data-testid="stHeader"] {
     padding-bottom: 2.5rem !important;
     padding-left: 2.5rem !important;
     padding-right: 2.5rem !important;
-    background-color: #DCE6F2 !important;
 }
 
 /* Sidebar Modern Light Design */
-section[data-testid="stSidebar"],
-section[data-testid="stSidebar"] > div {
-    background-color: #F0F4F8 !important;
-    border-right: 1px solid #CBD5E1 !important;
+section[data-testid="stSidebar"] {
+    background-color: #F4F6FB !important;
+    border-right: 1px solid #E2E8F0 !important;
 }
 
 section[data-testid="stSidebar"] > div {
+    background-color: #F4F6FB !important;
     padding-top: 1.2rem !important;
 }
 
@@ -108,15 +99,15 @@ section[data-testid="stSidebar"] > div {
     padding-left: 0.3rem;
 }
 
-/* Radio Button Styling & Active Item Fill */
+/* Radio Button Styling & Circle Removal */
 div[data-testid="stRadio"] [role="radiogroup"] {
-    gap: 3px !important;
+    gap: 4px !important;
 }
 
 div[data-testid="stRadio"] [role="radiogroup"] > label {
     background-color: transparent !important;
     border-radius: 8px !important;
-    padding: 8px 12px !important;
+    padding: 9px 12px !important;
     color: #334155 !important;
     font-size: 0.92rem !important;
     font-weight: 500 !important;
@@ -131,24 +122,27 @@ div[data-testid="stRadio"] [role="radiogroup"] > label:hover {
     color: #0F172A !important;
 }
 
-div[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked),
-div[data-testid="stRadio"] [role="radiogroup"] > label[aria-checked="true"] {
-    background-color: #D9E2EC !important;
-    color: #0F172A !important;
+div[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
+    background-color: #DBEAFE !important;
+    color: #1D4ED8 !important;
     font-weight: 600 !important;
 }
 
-/* Quick Simulation Controls Expander */
-section[data-testid="stSidebar"] div[data-testid="stExpander"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 8px !important;
+/* Hide Radio Circle Bullets Completely */
+div[data-testid="stRadio"] [role="radiogroup"] > label > div:first-child,
+div[data-testid="stRadio"] [role="radiogroup"] > label svg,
+div[data-testid="stRadio"] [role="radiogroup"] > label input[type="radio"] {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
-section[data-testid="stSidebar"] div[data-testid="stExpander"] summary {
-    background-color: #FFFFFF !important;
-    color: #334155 !important;
-    font-weight: 500 !important;
+div[data-testid="stRadio"] [role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
+    padding-left: 0 !important;
+    width: 100% !important;
 }
 
 /* Clean White Styling for All Dropdowns / Selectboxes */
@@ -229,25 +223,25 @@ section[data-testid="stSidebar"] button:hover {
 
 /* Metric Cards */
 .kpi-card {
-    background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 12px !important;
-    padding: 16px 18px !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03) !important;
-    margin-bottom: 14px !important;
-    height: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E9F2;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    margin-bottom: 14px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 /* Native Bordered Chart & Section Containers */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid #E2E8F0 !important;
     border-radius: 12px !important;
     padding: 16px 18px 8px 18px !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
     margin-bottom: 14px !important;
 }
 
@@ -258,10 +252,10 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div {
 /* SaaS Table Card & Responsive Styling */
 .table-card {
     background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid #E2E8F0 !important;
     border-radius: 12px !important;
     overflow: hidden !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
     margin-top: 14px !important;
     margin-bottom: 20px !important;
     width: 100% !important;
@@ -379,12 +373,12 @@ table.saas-table tbody tr:hover {
 
 /* Alert Box */
 .alert-container {
-    background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 12px !important;
-    padding: 16px 18px !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03) !important;
-    height: 100% !important;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E9F2;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    height: 100%;
 }
 
 .alert-title {
