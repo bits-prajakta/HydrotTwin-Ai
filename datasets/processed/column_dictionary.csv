@@ -1,0 +1,50 @@
+column_name,provenance_tag,units,description,source_or_formula
+step,DERIVED,integer,Discrete timestep sequence index,k = 0..144
+time_h,DERIVED,hours,Elapsed operational run duration,time_h = step * dt_h
+basin_volume_m3,SIMULATED,m3,Simulated recirculating cooling tower basin water volume,Integrated mass balance: dV/dt = Q_makeup - Q_blowdown - Q_evap
+basin_fill_pct,DERIVED,%,Basin liquid level percentage of nameplate capacity,100 * basin_volume_m3 / basin_capacity_m3
+mean_water_age_h,SIMULATED,hours,Mean hydraulic residence time of basin water inventory,Well-mixed continuous aging with fresh makeup dilution
+cycles_of_concentration,SIMULATED,dimensionless [-],Ratio of recirculating ionic concentration to makeup concentration,Cl_basin / Cl_makeup
+pH,SIMULATED,pH units [-],Simulated basin acidity/alkalinity shifting via CO2 stripping,"clip(pH_source + 0.75 * (CoC - 1.0) / (CoC + 0.5), 6.0, 9.2)"
+TDS_mg_l,DERIVED,mg/L,Total Dissolved Solids concentration proxy,TDS = EC_estimate_uScm * tds_factor (tds_factor = 0.65)
+hardness_mg_l,SIMULATED,mg/L as CaCO3,Total mineral hardness scaled from calcium accumulation,source_hardness * (Ca_mg_l / source_Ca)
+EC_estimate_uScm,SIMULATED,uS/cm,Simulated electrical conductivity proxy,source_EC * (Cl_mg_l / source_Cl)
+temperature_C,ASSUMED,deg C,Basin cold-water operating temperature model,"clip(ambient_temp + 4.0 + 0.5 * (thermal_load_MW / 10.0), 18.0, 42.0)"
+WQRI_provisional,DERIVED,normalized [0 - 1],Provisional multi-objective Water Quality Risk Index,Weighted sum of normalized penalties for pH TDS Hardness EC Cl SO4 Ca
+WQRI_composite,DERIVED,normalized [0 - 1],Composite multi-objective Water Quality Risk Index,Identical to WQRI_provisional composite formulation
+SRI_scaling_index,DERIVED,normalized [0 - 1],Scaling Risk Index representing CaCO3 deposition propensity,Derived from mineral hardness alkaline pH TDS and positive LSI
+CRI_corrosion_index,DERIVED,normalized [0 - 1],Corrosion Risk Index representing pitting and uniform corrosion,Derived from acidic pH high EC aggressive chloride and negative LSI
+LSI,DERIVED,dimensionless [-],Langelier Saturation Index for calcium carbonate equilibrium,LSI = pH - pHs (pHs from TDS temperature hardness alkalinity)
+cooling_efficiency_pct,DERIVED,%,Derated thermodynamic cooling heat exchanger efficiency,"100 - min(0.12 * SRI * 100, 15.0)"
+scaling_rate_g_m2_d,DERIVED,g/m2/day,Physical mineral fouling deposition rate,"3.8 * SRI * max(LSI, 0.0)"
+corrosion_rate_mpy,DERIVED,mpy (mils/year),Metallic pipe bundle corrosion rate,2.5 * CRI + 0.3 * (Cl_mg_l / 4.2)
+Cl_mg_l,SIMULATED,mg/L,Dissolved conservative chloride ion concentration,Simulated chloride species mass balance
+SO4_mg_l,SIMULATED,mg/L,Dissolved sulfate ion concentration,Simulated sulfate species mass balance
+Ca_mg_l,SIMULATED,mg/L,Dissolved calcium ion concentration,Simulated calcium species mass balance
+makeup_m3_h,SIMULATED,m3/h,Active makeup water flow rate commanded by level controller,Controller rate limited by step-size independent boundary
+blowdown_m3_h,SIMULATED,m3/h,Active blowdown drainage flow rate commanded by quality policy,Hysteresis / WQRI policy rate constrained by basin floor
+evaporation_m3_h,DERIVED,m3/h,Latent-heat evaporative water dissipation rate,thermal_load_MW * evaporation_factor (1.5 m3/MWh)
+makeup_active,SIMULATED,boolean,Binary actuator state of makeup valve,True when makeup valve is open
+blowdown_active,SIMULATED,boolean,Binary actuator state of blowdown valve,True when blowdown valve is open
+thermal_load_MW,MEASURED_INPUT,MW_th,Real measured cooling thermal load demand,ASHRAE BDG2 chilled water meter (Cockatoo_science_Rex)
+alarm_status,DERIVED,category,Supervisory alarm state (NORMAL / ELEVATED / CRITICAL),Evaluated from EC and WQRI thresholds
+ec_warning,DERIVED,boolean,High conductivity alarm flag,EC_estimate_uScm >= ec_high
+wqri_warning,DERIVED,boolean,High water quality risk alarm flag,WQRI_provisional >= wqri_trigger
+switching_event,DERIVED,string,Discrete valve actuation event classification,State machine transition logger
+water_balance_residual_m3,SIMULATED,m3,Numerical residual of liquid water volume conservation,V_raw - V_clamped
+chloride_balance_residual_mg,SIMULATED,mg,Numerical mass balance residual for chloride,M_cl_in - M_cl_out - delta_M_cl
+sulfate_balance_residual_mg,SIMULATED,mg,Numerical mass balance residual for sulfate,M_so4_in - M_so4_out - delta_M_so4
+calcium_balance_residual_mg,SIMULATED,mg,Numerical mass balance residual for calcium,M_ca_in - M_ca_out - delta_M_ca
+run_id,DERIVED,integer,Operational trajectory run identifier (1 to 18),Trajectory index
+scenario_name,ASSUMED,string,Standard data center operational regime classification,1 of 6 standardized regimes
+policy_name,ASSUMED,string,Water management supervisory control policy,Baseline / Risk-aware / Water-use optimization
+data_type,ASSUMED,string,Dataset provenance classification tag,empirical_driven_twin
+is_simulated,DERIVED,boolean,Simulated basin state flag,True (state is simulated from real driving data)
+random_seed,ASSUMED,integer,Deterministic initialization seed,Fixed constant (42)
+thermal_load_MW_actual,MEASURED_INPUT,MW_th,Direct unscaled measured chilled water demand,Exact meter reading from BDG2
+EC_sensor_observed_uScm,MEASURED_INPUT,uS/cm,Real empirical intake water specific conductance,USGS station 03431083 NWIS sensor
+Cl_sensor_observed_mg_l,DERIVED,mg/L,Empirical intake chloride concentration proxy,Calculated from USGS EC via empirical ratio
+SO4_sensor_observed_mg_l,DERIVED,mg/L,Empirical intake sulfate concentration proxy,Calculated from USGS EC via empirical ratio
+Ca_sensor_observed_mg_l,DERIVED,mg/L,Empirical intake calcium concentration proxy,Calculated from USGS EC via empirical ratio
+risk_category,DERIVED,category,Discretized machine learning risk target (Low / Medium / High),"Discretized from WQRI (cutoffs 0.35, 0.60)"
+split,DERIVED,category,Dataset partition for predictive modeling (train / val / test),Deterministic partition by run_id

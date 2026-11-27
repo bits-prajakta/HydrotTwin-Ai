@@ -19,7 +19,8 @@ from typing import Dict, Any
 # - Hardness: Total mineral hardness as CaCO3 [mg/L]
 # - EC: Electrical Conductivity [µS/cm]
 # - Temperature: Inflow water temperature [°C]
-# Legacy ionic concentrations (Cl, SO4, Ca in mg/L) are retained for multi-species mass conservation.
+# Ionic concentrations (Cl, SO4, Ca in mmol/L) are retained for multi-species mass conservation.
+# Note on units: Cl, SO4, and Ca values are in mmol/L (millimolar; 1 mmol/L Cl = 35.45 mg/L, 1 mmol/L SO4 = 96.06 mg/L, 1 mmol/L Ca = 40.08 mg/L).
 WATER_PROFILES: Dict[str, Dict[str, float]] = {
     "Freshwater": {
         "pH": 7.6,
@@ -91,6 +92,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "makeup_mode": "Automatic",       # "Automatic" or "Force zero makeup"
     "ambient_temp_c": 25.0,           # Ambient dry bulb / wet bulb reference temperature (°C)
     "tds_factor": 0.65,               # Ratio TDS (mg/L) / EC (µS/cm)
+    "gate_blowdown_on_makeup": False, # Gate blowdown actuation on active makeup availability
     # Economic cost model tariffs (INR - Indian Rupees)
     "tariff_makeup_inr_m3": 45.0,     # Freshwater intake municipal tariff (₹/m³)
     "tariff_blowdown_inr_m3": 30.0,   # Sewer discharge & effluent treatment fee (₹/m³)

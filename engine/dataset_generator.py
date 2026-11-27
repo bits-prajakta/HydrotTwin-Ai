@@ -116,15 +116,32 @@ def generate_research_benchmark_dataset(
     base_config: Dict[str, Any] = None,
     output_dir: str = None,
     master_seed: int = 100,
+    use_real: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
-    Generates a multi-run research benchmark dataset spanning:
-    - 6 operational scenarios: Normal, High Load, Poor Water, Restricted Makeup, Restricted Blowdown, Combined Stress
-    - 3 control policies: Baseline, Risk-aware, Water-use optimization
+    Retrieves or generates the multi-run research benchmark dataset spanning:
     - 18 distinct runs (72 hours each at dt = 0.5 h = 145 timesteps per run, ~2,610 total records)
+    - 3 control policies: Baseline, Risk-aware, Water-use optimization
     - Partitioned strictly by run_id into Train (70%), Validation (15%), and Test (15%) splits
       to guarantee ZERO data leakage between train and test distributions!
+    
+    Defaults to loading the real-driving empirical dataset (BDG2 data-center thermal loads).
     """
+    if use_real:
+        base_dir = output_dir or os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "data_exports")
+        master_path = os.path.join(base_dir, "real_driving_cooling_data_master.csv")
+        train_path = os.path.join(base_dir, "real_driving_cooling_data_train.csv")
+        test_path = os.path.join(base_dir, "real_driving_cooling_data_test.csv")
+
+        if os.path.exists(master_path) and os.path.exists(train_path) and os.path.exists(test_path):
+            master_df = pd.read_csv(master_path)
+            train_df = pd.read_csv(train_path)
+            test_df = pd.read_csv(test_path)
+            return master_df, train_df, test_df
+        else:
+            from engine.real_dataset_builder import build_real_driving_digital_twin_dataset
+            return build_real_driving_digital_twin_dataset()
+
     if base_config is None:
         base_config = dict(DEFAULT_CONFIG)
         
@@ -162,8 +179,6 @@ def generate_research_benchmark_dataset(
     meta_df = pd.DataFrame(run_meta)
     
     # Train / Val / Test split by complete run_ids (leakage safeguard)
-    # Total 18 runs: 12 Train (66.7%), 3 Val (16.7%), 3 Test (16.7%)
-    # Ensure balanced scenario representation across splits
     train_runs = [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17]
     val_runs = [3, 9, 15]
     test_runs = [6, 12, 18]
@@ -184,9 +199,9 @@ def generate_research_benchmark_dataset(
     
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
-        master_df.to_csv(os.path.join(output_dir, "synthetic_cooling_data_master.csv"), index=False)
-        train_df.to_csv(os.path.join(output_dir, "synthetic_cooling_data_train.csv"), index=False)
-        test_df.to_csv(os.path.join(output_dir, "synthetic_cooling_data_test.csv"), index=False)
-        meta_df.to_csv(os.path.join(output_dir, "synthetic_data_run_manifest.csv"), index=False)
+        master_df.to_csv(os.path.join(output_dir, "real_driving_cooling_data_master.csv"), index=False)
+        train_df.to_csv(os.path.join(output_dir, "real_driving_cooling_data_train.csv"), index=False)
+        test_df.to_csv(os.path.join(output_dir, "real_driving_cooling_data_test.csv"), index=False)
+        meta_df.to_csv(os.path.join(output_dir, "real_driving_data_run_manifest.csv"), index=False)
         
     return master_df, train_df, test_df

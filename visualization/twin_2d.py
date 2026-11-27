@@ -24,6 +24,13 @@ def generate_2d_pnd_html(df: pd.DataFrame, config: Dict[str, Any], initial_step:
             "fill_pct": float(row.get("basin_fill_pct", 0.0)),
             "ec": float(row.get("EC_estimate_uScm", 0.0)),
             "wqri": float(row.get("WQRI_provisional", 0.0)),
+            "ph": float(row.get("pH", 7.6)),
+            "tds": float(row.get("TDS_mg_l", float(row.get("EC_estimate_uScm", 0.0)) * 0.65)),
+            "hardness": float(row.get("hardness_mg_l", 100.0)),
+            "sri": float(row.get("SRI_scaling_index", 0.0)),
+            "cri": float(row.get("CRI_corrosion_index", 0.0)),
+            "cooling_eff": float(row.get("cooling_efficiency_pct", 100.0)),
+            "mean_water_age_h": float(row.get("mean_water_age_h", 0.0)),
             "cl": float(row.get("Cl_mg_l", 0.0)),
             "so4": float(row.get("SO4_mg_l", 0.0)),
             "ca": float(row.get("Ca_mg_l", 0.0)),
@@ -128,6 +135,13 @@ def generate_2d_pnd_html(df: pd.DataFrame, config: Dict[str, Any], initial_step:
       <div class="hud-pill"><span>FILL:</span><span class="val" id="hud-fill">0.0%</span></div>
       <div class="hud-pill"><span>EC PROXY:</span><span class="val" id="hud-ec">0.0 µS/cm</span></div>
       <div class="hud-pill"><span>WQRI:</span><span class="val" id="hud-wqri">0.000</span></div>
+      <div class="hud-pill"><span>pH:</span><span class="val" id="hud-ph">7.60</span></div>
+      <div class="hud-pill"><span>TDS:</span><span class="val" id="hud-tds">0 mg/L</span></div>
+      <div class="hud-pill"><span>HARDNESS:</span><span class="val" id="hud-hard">0 mg/L</span></div>
+      <div class="hud-pill"><span>SRI:</span><span class="val" id="hud-sri">0.000</span></div>
+      <div class="hud-pill"><span>CRI:</span><span class="val" id="hud-cri">0.000</span></div>
+      <div class="hud-pill"><span>EFF:</span><span class="val" id="hud-eff">100.0%</span></div>
+      <div class="hud-pill"><span>WATER AGE:</span><span class="val" id="hud-age">0.0 h</span></div>
     </div>
     <div class="hud-cluster">
       <div class="hud-pill" id="alarm-pill">
@@ -262,8 +276,9 @@ function drawPnd() {{
   ctx.font = "12px sans-serif";
   ctx.fillStyle = "#cbd5e1";
   ctx.fillText("Vol: " + data.volume.toFixed(1) + " / " + CONFIG.capacity.toFixed(0) + " m³", basinX + 16, basinY + 48);
-  ctx.fillText("Level: " + data.fill_pct.toFixed(1) + "%", basinX + 16, basinY + 68);
-  ctx.fillText("Water Age: " + (data.mean_water_age_h ? data.mean_water_age_h.toFixed(1) : "12.4") + " h", basinX + 16, basinY + 88);
+  ctx.fillText("Level: " + data.fill_pct.toFixed(1) + "% | Age: " + (data.mean_water_age_h != null ? data.mean_water_age_h.toFixed(1) : "0.0") + " h", basinX + 16, basinY + 66);
+  ctx.fillText("pH: " + data.ph.toFixed(2) + " | TDS: " + data.tds.toFixed(0) + " mg/L", basinX + 16, basinY + 84);
+  ctx.fillText("Hardness: " + data.hardness.toFixed(0) + " mg/L | Eff: " + data.cooling_eff.toFixed(1) + "%", basinX + 16, basinY + 102);
 
   // 3. Draw Cooling Tower Section
   ctx.fillStyle = "#1e293b";
@@ -304,7 +319,7 @@ function drawPnd() {{
   ctx.font = "11px sans-serif";
   ctx.fillStyle = "#fed7aa";
   ctx.fillText("IT Load: " + data.thermal_load.toFixed(1) + " MW", dcX + 16, dcY + 52);
-  ctx.fillText("Mode: Liquid Cooling", dcX + 16, dcY + 72);
+  ctx.fillText("Cooling: Evaporative Loop", dcX + 16, dcY + 72);
 
   // 5. Draw Discharge Sump Well
   ctx.fillStyle = "#1e293b";
@@ -439,7 +454,7 @@ function drawPnd() {{
   drawValve(basinX + 40, sumpY + 35, "BDV-201", data.blowdown_active);
 
   // --- Draw Sensor Display Station ---
-  const sensorX = w * 0.72, sensorY = h * 0.70, sensorW = 220, sensorH = 110;
+  const sensorX = w * 0.68, sensorY = h * 0.60, sensorW = 270, sensorH = 150;
   ctx.fillStyle = "#1e293b";
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 1.5;
@@ -448,13 +463,16 @@ function drawPnd() {{
 
   ctx.fillStyle = "#38bdf8";
   ctx.font = "bold 12px sans-serif";
-  ctx.fillText("ONLINE WATER QUALITY SENSORS", sensorX + 12, sensorY + 22);
+  ctx.fillText("ONLINE WATER QUALITY SENSORS", sensorX + 12, sensorY + 20);
   ctx.font = "11px monospace";
   ctx.fillStyle = "#f8fafc";
-  ctx.fillText("EC Proxy: " + data.ec.toFixed(0) + " µS/cm", sensorX + 12, sensorY + 42);
-  ctx.fillText("WQRI:     " + data.wqri.toFixed(3), sensorX + 12, sensorY + 58);
-  ctx.fillText("Chloride: " + data.cl.toFixed(3) + " mg/L", sensorX + 12, sensorY + 74);
-  ctx.fillText("Sulfate:  " + data.so4.toFixed(3) + " mg/L", sensorX + 12, sensorY + 90);
+  ctx.fillText("pH: " + data.ph.toFixed(2) + "  | TDS: " + data.tds.toFixed(0) + " mg/L", sensorX + 12, sensorY + 38);
+  ctx.fillText("Hardness: " + data.hardness.toFixed(0) + " mg/L | EC: " + data.ec.toFixed(0) + " µS/cm", sensorX + 12, sensorY + 54);
+  ctx.fillText("WQRI: " + data.wqri.toFixed(3) + " | Cooling Eff: " + data.cooling_eff.toFixed(1) + "%", sensorX + 12, sensorY + 70);
+  ctx.fillText("SRI (Scaling):   " + data.sri.toFixed(3), sensorX + 12, sensorY + 86);
+  ctx.fillText("CRI (Corrosion): " + data.cri.toFixed(3), sensorX + 12, sensorY + 102);
+  ctx.fillText("Cl: " + data.cl.toFixed(3) + " | SO4: " + data.so4.toFixed(3) + " mmol/L", sensorX + 12, sensorY + 118);
+  ctx.fillText("Water Age: " + (data.mean_water_age_h != null ? data.mean_water_age_h.toFixed(1) : "0.0") + " h", sensorX + 12, sensorY + 134);
 }}
 
 function updateHud(step) {{
@@ -466,6 +484,13 @@ function updateHud(step) {{
   document.getElementById('hud-fill').innerText = data.fill_pct.toFixed(1) + '%';
   document.getElementById('hud-ec').innerText = data.ec.toFixed(0) + ' µS/cm';
   document.getElementById('hud-wqri').innerText = data.wqri.toFixed(3);
+  document.getElementById('hud-ph').innerText = data.ph ? data.ph.toFixed(2) : '7.60';
+  document.getElementById('hud-tds').innerText = (data.tds ? data.tds.toFixed(0) : '0') + ' mg/L';
+  document.getElementById('hud-hard').innerText = (data.hardness ? data.hardness.toFixed(0) : '0') + ' mg/L';
+  document.getElementById('hud-sri').innerText = data.sri ? data.sri.toFixed(3) : '0.000';
+  document.getElementById('hud-cri').innerText = data.cri ? data.cri.toFixed(3) : '0.000';
+  document.getElementById('hud-eff').innerText = (data.cooling_eff ? data.cooling_eff.toFixed(1) : '100.0') + '%';
+  document.getElementById('hud-age').innerText = (data.mean_water_age_h != null ? data.mean_water_age_h.toFixed(1) : '0.0') + ' h';
   document.getElementById('lbl-step').innerText = step;
   document.getElementById('lbl-event').innerText = data.event;
   document.getElementById('time-slider').value = step;

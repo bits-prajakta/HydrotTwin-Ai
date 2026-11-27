@@ -136,8 +136,25 @@ def compute_simulation_metrics(df: pd.DataFrame, config: Dict[str, Any]) -> Dict
         total_makeup, total_blowdown, max_wqri, wqri_violation_hours, config
     )
 
+    water_consumed_m3 = float(total_evaporation + total_blowdown)
+    start_volume = float(df["basin_volume_m3"].iloc[0])
+    end_volume = float(df["basin_volume_m3"].iloc[-1])
+    net_basin_volume_change_m3 = float(end_volume - start_volume)
+
     return {
         "policy": config.get("policy", "Unknown"),
+        # Phase 1.5 Core Metrics
+        "mean_ec": avg_ec,
+        "max_ec": max_ec,
+        "mean_wqri": avg_wqri,
+        "max_wqri": max_wqri,
+        "hours_above_ec_upper": ec_violation_hours,
+        "water_consumed_m3": water_consumed_m3,
+        "net_basin_volume_change_m3": net_basin_volume_change_m3,
+        "makeup_switch_count": makeup_switches,
+        "blowdown_switch_count": blowdown_switches,
+        "total_switch_count": makeup_switches + blowdown_switches,
+        # Standard Flows and Efficiencies
         "total_makeup_m3": total_makeup,
         "total_blowdown_m3": total_blowdown,
         "total_evaporation_m3": total_evaporation,
@@ -180,6 +197,36 @@ def compute_simulation_metrics(df: pd.DataFrame, config: Dict[str, Any]) -> Dict
     }
 
 
+def compare_baseline_vs_risk_aware(base_config: Dict[str, Any]) -> pd.DataFrame:
+    """
+    Compares Baseline vs. Risk-aware policies on identical inputs.
+    Outputs side-by-side metrics table focusing on water consumption,
+    hours above upper EC threshold, switch counts, and quality risk.
+    """
+    from engine.physics import simulate_system
+
+    results = []
+    for pol in ["Baseline", "Risk-aware"]:
+        cfg = dict(base_config)
+        cfg["policy"] = pol
+        run_df = simulate_system(cfg)
+        metrics = compute_simulation_metrics(run_df, cfg)
+        results.append(metrics)
+
+    base_row = next((r for r in results if r["policy"] == "Baseline"), results[0])
+    base_makeup = base_row["total_makeup_m3"]
+    base_net_vol = base_row["net_basin_volume_change_m3"]
+
+    for r in results:
+        raw_makeup_saved = base_makeup - r["total_makeup_m3"]
+        net_vol_diff = r["net_basin_volume_change_m3"] - base_net_vol
+        true_water_saved = raw_makeup_saved + net_vol_diff
+        r["makeup_saved_vs_baseline_m3"] = float(raw_makeup_saved)
+        r["true_water_saved_vs_baseline_m3"] = float(true_water_saved)
+
+    return pd.DataFrame(results)
+
+
 def compare_policies(base_config: Dict[str, Any]) -> pd.DataFrame:
     """
     Runs identical starting conditions across all 3 control policies:
@@ -188,6 +235,7 @@ def compare_policies(base_config: Dict[str, Any]) -> pd.DataFrame:
     3. Water-use optimization (dynamic conservation throttling)
     
     Returns comprehensive dataframe covering cooling efficiency, freshwater use,
+    net basin volume change, genuine water savings (protecting against drawdown counting),
     scaling, corrosion, maintenance cost, and WQRI dynamics.
     """
     from engine.physics import simulate_system
@@ -201,5 +249,16 @@ def compare_policies(base_config: Dict[str, Any]) -> pd.DataFrame:
         run_df = simulate_system(cfg)
         metrics = compute_simulation_metrics(run_df, cfg)
         results.append(metrics)
+
+    base_row = next((r for r in results if r["policy"] == "Baseline"), results[0])
+    base_makeup = base_row["total_makeup_m3"]
+    base_net_vol = base_row["net_basin_volume_change_m3"]
+
+    for r in results:
+        raw_makeup_saved = base_makeup - r["total_makeup_m3"]
+        net_vol_diff = r["net_basin_volume_change_m3"] - base_net_vol
+        true_water_saved = raw_makeup_saved + net_vol_diff
+        r["makeup_saved_vs_baseline_m3"] = float(raw_makeup_saved)
+        r["true_water_saved_vs_baseline_m3"] = float(true_water_saved)
 
     return pd.DataFrame(results)

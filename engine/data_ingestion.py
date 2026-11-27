@@ -235,11 +235,22 @@ def validate_time_series_dataset(df: pd.DataFrame) -> ValidationResult:
 
     # Time monotonicity check
     if "time_h" in df.columns and len(df) > 1:
-        time_diffs = df["time_h"].diff().iloc[1:]
-        if (time_diffs <= 0).any():
-            errors.append("Column 'time_h' is not strictly monotonically increasing.")
-        summary["duration_h"] = float(df["time_h"].max() - df["time_h"].min())
-        summary["median_dt_h"] = float(time_diffs.median())
+        if "run_id" in df.columns and df["run_id"].nunique() > 1:
+            non_mono = False
+            for r_id, r_grp in df.groupby("run_id"):
+                if len(r_grp) > 1 and (r_grp["time_h"].diff().iloc[1:] <= 0).any():
+                    non_mono = True
+                    break
+            if non_mono:
+                errors.append("Column 'time_h' is not strictly monotonically increasing within each run_id.")
+            summary["duration_h"] = float(df.groupby("run_id")["time_h"].apply(lambda s: s.max() - s.min()).sum())
+            summary["median_dt_h"] = float(df.groupby("run_id")["time_h"].apply(lambda s: s.diff().iloc[1:].median()).median())
+        else:
+            time_diffs = df["time_h"].diff().iloc[1:]
+            if (time_diffs <= 0).any():
+                errors.append("Column 'time_h' is not strictly monotonically increasing.")
+            summary["duration_h"] = float(df["time_h"].max() - df["time_h"].min())
+            summary["median_dt_h"] = float(time_diffs.median())
         
     is_valid = len(errors) == 0
     return ValidationResult(is_valid, errors, warnings, summary)

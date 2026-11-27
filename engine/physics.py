@@ -332,6 +332,8 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
     basin_capacity = float(config["basin_capacity_m3"])
     initial_volume = float(config["initial_volume_m3"])
     thermal_load = float(config.get("thermal_load", 10.0))
+    thermal_load_series = config.get("thermal_load_series", None)
+    ambient_temp_series = config.get("ambient_temp_series", None)
     evaporation_factor = float(config.get("evaporation_factor", 1.5))
     makeup_capacity = float(config.get("makeup_capacity_m3_h", 25.0))
     blowdown_capacity = float(config.get("blowdown_capacity_m3_h", 18.0))
@@ -340,6 +342,7 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
     wqri_trigger = float(config.get("wqri_trigger", 0.60))
     policy = config.get("policy", "Risk-aware")
     makeup_mode = config.get("makeup_mode", "Automatic")
+    gate_blowdown_on_makeup = bool(config.get("gate_blowdown_on_makeup", False))
     ambient_temp = float(config.get("ambient_temp_c", 25.0))
     tds_factor = float(config.get("tds_factor", 0.65))
 
@@ -359,8 +362,13 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
     sulfate_mass = max(float(source["SO4"]), 0.0) * volume * 1000.0
     calcium_mass = max(float(source["Ca"]), 0.0) * volume * 1000.0
 
-    age_inventory = 0.0
+    mean_age = float(config.get("initial_water_age_h", 0.0))
+    age_inventory = mean_age * volume
     blowdown_latched = False  # For hysteresis controller tracking
+    
+    # Makeup controller hysteresis state & step-size independent cutoff target
+    target_top_volume = basin_capacity * 0.995
+    makeup_latched = volume <= (basin_capacity * 0.85)
 
     records = []
 
@@ -390,7 +398,14 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         cl_res: float = 0.0,
         so4_res: float = 0.0,
         ca_res: float = 0.0,
+        step_thermal: Optional[float] = None,
+        step_evap: Optional[float] = None,
+        step_amb: Optional[float] = None,
     ):
+        eff_thermal = thermal_load if step_thermal is None else step_thermal
+        eff_evap = evaporation_rate if step_evap is None else step_evap
+        eff_amb = ambient_temp if step_amb is None else step_amb
+
         concs = get_concentrations(volume)
         ec_est = calculate_ec(concs["Cl_mg_l"], source_name)
         
@@ -410,7 +425,7 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         ph_est = float(np.clip(source_ph + ph_drift, 6.0, 9.2))
         
         # 5. Basin Water Temperature: thermal load + approach temperature
-        temp_basin = float(np.clip(ambient_temp + 4.0 + 0.5 * (thermal_load / 10.0), 18.0, 42.0))
+        temp_basin = float(np.clip(eff_amb + 4.0 + 0.5 * (eff_thermal / 10.0), 18.0, 42.0))
         
         # Risk Indices (LSI, SRI, CRI, WQRI)
         lsi_val = calculate_lsi(ph_est, tds_est, hardness_est, temp_c=temp_basin)
@@ -468,10 +483,10 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
             "Ca_mg_l": float(concs["Ca_mg_l"]),
             "makeup_m3_h": float(makeup_r),
             "blowdown_m3_h": float(blowdown_r),
-            "evaporation_m3_h": float(evaporation_rate),
+            "evaporation_m3_h": float(eff_evap),
             "makeup_active": bool(makeup_on),
             "blowdown_active": bool(blowdown_on),
-            "thermal_load_MW": float(thermal_load),
+            "thermal_load_MW": float(eff_thermal),
             "alarm_status": alarm_status,
             "ec_warning": bool(ec_warning),
             "wqri_warning": bool(wqri_warning),
@@ -483,7 +498,10 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         })
 
     # Step 0 initial snapshot
-    record_step(0.0, 0)
+    s0_thermal = float(thermal_load_series[0]) if thermal_load_series is not None and len(thermal_load_series) > 0 else thermal_load
+    s0_evap = max(s0_thermal * evaporation_factor, 0.0)
+    s0_amb = float(ambient_temp_series[0]) if ambient_temp_series is not None and len(ambient_temp_series) > 0 else ambient_temp
+    record_step(0.0, 0, step_thermal=s0_thermal, step_evap=s0_evap, step_amb=s0_amb)
 
     # Simulation loop
     for step in range(1, len(time_values)):
@@ -492,6 +510,10 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         step_dt = t1 - t0
         if step_dt <= 0:
             continue
+
+        curr_thermal = float(thermal_load_series[step]) if thermal_load_series is not None and step < len(thermal_load_series) else thermal_load
+        curr_evap = max(curr_thermal * evaporation_factor, 0.0)
+        curr_amb = float(ambient_temp_series[step]) if ambient_temp_series is not None and step < len(ambient_temp_series) else ambient_temp
 
         prev_concs = get_concentrations(volume)
         prev_ec = calculate_ec(prev_concs["Cl_mg_l"], source_name)
@@ -514,13 +536,18 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         blowdown_active = False
         target_blowdown_rate = blowdown_capacity
 
-        # Makeup logic
+        # Makeup hysteresis controller: turn ON at <= 85% capacity, turn OFF at >= 99.5%
         if makeup_mode == "Force zero makeup":
-            makeup_active = False
-        elif volume < basin_capacity * 0.995:
-            makeup_active = True
+            makeup_latched = False
+        else:
+            if volume <= basin_capacity * 0.85:
+                makeup_latched = True
+            elif volume >= target_top_volume:
+                makeup_latched = False
+        makeup_active = makeup_latched
 
-        # Policy-specific blowdown decision
+        # Blowdown controller decision
+        target_blowdown_rate = blowdown_capacity
         if policy == "Baseline":
             # Industrial Hysteresis controller:
             if prev_ec >= ec_high:
@@ -550,18 +577,36 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
             else:
                 blowdown_active = False
 
-        makeup_rate = makeup_capacity if makeup_active else 0.0
+        # Task 1.2: Gate blowdown on active makeup availability
+        makeup_available = (makeup_mode != "Force zero makeup") and (makeup_capacity > 0.0)
+        blowdown_gated = False
+        if gate_blowdown_on_makeup and not makeup_available:
+            blowdown_active = False
+            target_blowdown_rate = 0.0
+            blowdown_gated = True
+
         blowdown_rate = target_blowdown_rate if blowdown_active else 0.0
 
-        # Physical safety constraint: cannot extract more water than basin has above floor
+        # Physical safety constraint: preserve 10% minimum volume floor
         min_safe_volume = basin_capacity * 0.10
-        max_extractable_rate = max((volume - min_safe_volume) / step_dt, 0.0)
-        blowdown_rate = min(blowdown_rate, max_extractable_rate)
+        desired_evap_step = curr_evap * step_dt
+        desired_bd_step = blowdown_rate * step_dt
 
-        # Volumetric flows in this step
-        evap_vol = evaporation_rate * step_dt
-        makeup_vol = makeup_rate * step_dt
-        blowdown_vol = blowdown_rate * step_dt
+        avail_out = max(0.0, volume - min_safe_volume)
+        evap_vol = min(desired_evap_step, avail_out)
+        rem_out = max(0.0, avail_out - evap_vol)
+        blowdown_vol = min(desired_bd_step, rem_out)
+        blowdown_rate = blowdown_vol / step_dt if step_dt > 0 else 0.0
+
+        # Task 1.1: Step-size independent makeup cutoff
+        # Limits makeup inflow so basin does not overshoot target upper boundary
+        if makeup_active:
+            max_allowed_makeup = max(0.0, target_top_volume - volume + evap_vol + blowdown_vol)
+            makeup_vol = min(makeup_capacity * step_dt, max_allowed_makeup)
+            makeup_rate = makeup_vol / step_dt if step_dt > 0 else 0.0
+        else:
+            makeup_vol = 0.0
+            makeup_rate = 0.0
 
         old_volume = volume
         old_cl_mass = chloride_mass
@@ -594,12 +639,13 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         so4_residual = (old_so4_mass + source_so4_mass - blowdown_so4_mass) - sulfate_mass
         ca_residual = (old_ca_mass + source_ca_mass - blowdown_ca_mass) - calcium_mass
 
-        # Water age inventory
-        old_mean_age = age_inventory / max(old_volume, 1e-9)
-        age_inventory += old_volume * step_dt
-        age_inventory -= old_mean_age * (blowdown_vol + evap_vol)
-        age_inventory = max(age_inventory, 0.0)
-        age_inventory = min(age_inventory, new_volume * max(duration_h, 0.0))
+        # Water age: well-mixed continuous aging with fresh makeup dilution
+        total_vol_mixed = old_volume + makeup_vol
+        if total_vol_mixed > 0:
+            mean_age = (old_volume * (mean_age + step_dt)) / total_vol_mixed
+        else:
+            mean_age = mean_age + step_dt
+        age_inventory = mean_age * new_volume
 
         # Event tagging
         events = []
@@ -610,6 +656,8 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
                 events.append(f"Blowdown MODULATED ({blowdown_rate:.1f} m³/h)")
             else:
                 events.append("Blowdown ON")
+        if blowdown_gated:
+            events.append("Blowdown GATED (makeup unavailable)")
         if not events:
             events.append("Circulation normal (no valve actuation)")
         if prev_ec >= ec_high:
@@ -631,6 +679,9 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
             cl_res=cl_residual,
             so4_res=so4_residual,
             ca_res=ca_residual,
+            step_thermal=curr_thermal,
+            step_evap=curr_evap,
+            step_amb=curr_amb,
         )
 
         volume = new_volume

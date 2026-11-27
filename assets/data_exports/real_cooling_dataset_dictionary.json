@@ -1,0 +1,321 @@
+{
+  "time_h": {
+    "classification": "MEASURED",
+    "unit": "hours",
+    "description": "Elapsed time from start of operational monitoring window, converted from raw UTC timestamp.",
+    "raw_source": "BDG2 chilledwater_cleaned.csv ('timestamp') / Mendeley RO_CTBD.csv ('Time')",
+    "transformation": "Delta t in hours: (t - t_0).total_seconds() / 3600.0"
+  },
+  "thermal_load_MW": {
+    "classification": "MEASURED",
+    "unit": "MW (thermal)",
+    "description": "Thermal cooling power demanded by the data center facility.",
+    "raw_source": "BDG2 chilledwater_cleaned.csv ('Cockatoo_science_Rex')",
+    "transformation": "Unit conversion: chilled_water_kW / 1000.0"
+  },
+  "ambient_temperature_C": {
+    "classification": "MEASURED",
+    "unit": "\u00b0C",
+    "description": "Ambient dry-bulb outdoor air temperature at the facility site.",
+    "raw_source": "BDG2 weather.csv ('airTemperature' for site Cockatoo)",
+    "transformation": "Direct copy without modification."
+  },
+  "ambient_dew_point_C": {
+    "classification": "MEASURED",
+    "unit": "\u00b0C",
+    "description": "Ambient outdoor dew point temperature.",
+    "raw_source": "BDG2 weather.csv ('dewTemperature' for site Cockatoo)",
+    "transformation": "Direct copy without modification."
+  },
+  "EC_intake_measured_uScm": {
+    "classification": "MEASURED",
+    "unit": "\u00b5S/cm",
+    "description": "Electrical conductivity of surface makeup intake stream.",
+    "raw_source": "USGS Station 03431083 parameter 00095 / Mendeley RO_CTMU_Enhanced.csv 'RO_Feed_Cond'",
+    "transformation": "Direct sensor measurement at 25\u00b0C reference."
+  },
+  "pH_intake_measured": {
+    "classification": "MEASURED",
+    "unit": "pH units",
+    "description": "pH of surface makeup intake stream.",
+    "raw_source": "USGS Station 03431083 parameter 00400 / Mendeley RO_CTMU_Enhanced.csv 'RO_Feed_pH'",
+    "transformation": "Direct sensor measurement."
+  },
+  "temp_intake_measured_C": {
+    "classification": "MEASURED",
+    "unit": "\u00b0C",
+    "description": "Water temperature of surface makeup intake stream.",
+    "raw_source": "USGS Station 03431083 parameter 00010 / Mendeley RO_CTMU_Enhanced.csv 'RO_Feed_T'",
+    "transformation": "Direct sensor measurement."
+  },
+  "EC_ctbd_sensor_uScm": {
+    "classification": "MEASURED",
+    "unit": "\u00b5S/cm",
+    "description": "Real online sensor electrical conductivity of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feed_Cond')",
+    "transformation": "Direct sensor telemetry (605 to 10,004 \u00b5S/cm)."
+  },
+  "pH_ctbd_sensor": {
+    "classification": "MEASURED",
+    "unit": "pH units",
+    "description": "Real online sensor pH of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feed_pH')",
+    "transformation": "Direct sensor telemetry (1.46 to 12.42)."
+  },
+  "temp_ctbd_sensor_C": {
+    "classification": "MEASURED",
+    "unit": "\u00b0C",
+    "description": "Real online sensor water temperature of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feed_T')",
+    "transformation": "Direct sensor telemetry (8.2 to 34.1 \u00b0C)."
+  },
+  "TDS_ctbd_sensor_mg_l": {
+    "classification": "MEASURED",
+    "unit": "mg/L",
+    "description": "Real online sensor total dissolved solids of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_C_Feed_TDS')",
+    "transformation": "Direct sensor telemetry."
+  },
+  "Cl_ctbd_sensor_mg_l": {
+    "classification": "MEASURED",
+    "unit": "mg/L",
+    "description": "Real online sensor chlorine/chloride concentration of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feed_CL')",
+    "transformation": "Direct sensor telemetry."
+  },
+  "blowdown_flow_sensor_m3_h": {
+    "classification": "MEASURED",
+    "unit": "m\u00b3/h",
+    "description": "Real ultrasonic volumetric flow rate of cooling tower blowdown line.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feed_Flow_ultrasonic')",
+    "transformation": "Direct sensor telemetry."
+  },
+  "feedtank_level_sensor_pct": {
+    "classification": "MEASURED",
+    "unit": "%",
+    "description": "Real online sensor fill level of cooling tower basin/feed tank.",
+    "raw_source": "Mendeley RO_CTBD.csv ('RO_Feedtank_Level')",
+    "transformation": "Direct sensor telemetry."
+  },
+  "evaporation_m3_h": {
+    "classification": "DERIVED",
+    "unit": "m\u00b3/h",
+    "description": "Evaporative water loss dissipated through cooling tower vapor plumes.",
+    "derivation_formula": "evaporation_m3_h = alpha * thermal_load_MW",
+    "assumptions": "Latent heat of vaporization constant alpha = 1.5 m\u00b3/(MW\u00b7h), derived from water latent heat h_fg ~ 2.45 MJ/kg."
+  },
+  "cycles_of_concentration": {
+    "classification": "DERIVED",
+    "unit": "dimensionless ratio",
+    "description": "Ratio of mineral concentration in the recirculating basin to makeup intake.",
+    "derivation_formula": "CoC = EC_estimate_uScm / EC_makeup (or CTBD_Conductivity / CTMU_Conductivity)",
+    "assumptions": "Assumes non-volatile salts are strictly conserved in the liquid phase during evaporation."
+  },
+  "LSI": {
+    "classification": "DERIVED",
+    "unit": "index (-4.0 to +4.0)",
+    "description": "Langelier Saturation Index determining CaCO3 precipitation vs corrosion tendency.",
+    "derivation_formula": "LSI = pH - (9.3 + A + B - C - D) where A, B, C, D depend on TDS, Temp, Hardness, Alkalinity.",
+    "assumptions": "Alkalinity reference constant assumed at 120 mg/L CaCO3 as standard for municipal intake."
+  },
+  "SRI_scaling_index": {
+    "classification": "DERIVED",
+    "unit": "index [0.0, 1.0]",
+    "description": "Normalized scaling risk index driven by hardness, alkaline pH, TDS, and LSI.",
+    "derivation_formula": "sri = max(0, min(1, 0.35*c_hard + 0.25*c_ph + 0.20*c_tds + 0.20*c_lsi))",
+    "assumptions": "Normalized against industrial cooling guideline reference thresholds."
+  },
+  "CRI_corrosion_index": {
+    "classification": "DERIVED",
+    "unit": "index [0.0, 1.0]",
+    "description": "Normalized corrosion risk index driven by acidity, ionic conductivity, and negative LSI.",
+    "derivation_formula": "cri = max(0, min(1, 0.40*c_ph_acid + 0.35*c_ec + 0.25*c_lsi_neg))",
+    "assumptions": "Normalized against industrial cooling guideline reference thresholds."
+  },
+  "WQRI_provisional": {
+    "classification": "DERIVED",
+    "unit": "index [0.0, 1.0]",
+    "description": "Composite Water Quality Risk Index combining scaling, corrosion, and ionic risk.",
+    "derivation_formula": "wqri = 0.40 * SRI + 0.40 * CRI + 0.20 * c_ec",
+    "assumptions": "Provisional multi-objective engineering risk metric."
+  },
+  "WQRI_composite": {
+    "classification": "DERIVED",
+    "unit": "index [0.0, 1.0]",
+    "description": "Composite Water Quality Risk Index (equivalent to WQRI_provisional).",
+    "derivation_formula": "Identical to WQRI_provisional.",
+    "assumptions": "Provisional multi-objective engineering risk metric."
+  },
+  "cooling_efficiency_pct": {
+    "classification": "DERIVED",
+    "unit": "%",
+    "description": "Derated heat-exchanger thermal efficiency accounting for mineral fouling impedance.",
+    "derivation_formula": "cooling_efficiency_pct = 100.0 - clip(0.12 * SRI * 100.0, 0, 15)",
+    "assumptions": "Empirical thermal derating slope based on Fouling Factor Rf standards."
+  },
+  "scaling_rate_g_m2_d": {
+    "classification": "DERIVED",
+    "unit": "g/(m\u00b2\u00b7day)",
+    "description": "Estimated mineral deposition rate on heat-transfer surfaces.",
+    "derivation_formula": "scaling_rate = max(0.0, 3.8 * SRI * max(LSI, 0.0))",
+    "assumptions": "Literature kinetic proxy for calcium carbonate crystallization."
+  },
+  "corrosion_rate_mpy": {
+    "classification": "DERIVED",
+    "unit": "mils/year (mpy)",
+    "description": "Estimated mild steel corrosion rate in cooling water.",
+    "derivation_formula": "corrosion_rate = max(0.2, 2.5 * CRI + 0.3 * (Cl_mg_l / 4.2))",
+    "assumptions": "Literature kinetic proxy for uniform galvanic attack."
+  },
+  "basin_volume_m3": {
+    "classification": "SIMULATED",
+    "unit": "m\u00b3",
+    "description": "Cooling water inventory in recirculating basin, computed via differential mass conservation.",
+    "differential_equation": "dV/dt = makeup_m3_h - blowdown_m3_h - evaporation_m3_h",
+    "assumptions": "Well-mixed lumped-parameter basin inventory with zero dead zones."
+  },
+  "basin_fill_pct": {
+    "classification": "SIMULATED",
+    "unit": "%",
+    "description": "Percentage fill of recirculating basin relative to nominal maximum capacity.",
+    "derivation_formula": "100.0 * basin_volume_m3 / basin_capacity_m3",
+    "assumptions": "Basin capacity assumed at 100 m\u00b3 for the 1-3 MW facility scale."
+  },
+  "EC_estimate_uScm": {
+    "classification": "SIMULATED",
+    "unit": "\u00b5S/cm",
+    "description": "Basin electrical conductivity tracked through dissolved ion conservation.",
+    "differential_equation": "d(V*EC)/dt = makeup_flow * EC_makeup - blowdown_flow * EC_basin",
+    "assumptions": "Chloride-proxy proportional electrical conductance kinetics."
+  },
+  "TDS_mg_l": {
+    "classification": "SIMULATED",
+    "unit": "mg/L",
+    "description": "Basin total dissolved solids concentration.",
+    "derivation_formula": "TDS_mg_l = EC_estimate_uScm * 0.65",
+    "assumptions": "Standard empirical hydrochemical conversion ratio TDS/EC = 0.65."
+  },
+  "hardness_mg_l": {
+    "classification": "SIMULATED",
+    "unit": "mg/L as CaCO3",
+    "description": "Basin total mineral hardness as CaCO3.",
+    "derivation_formula": "hardness_mg_l = source_hardness * (Ca_mg_l / source_Ca)",
+    "assumptions": "Hardness scales with calcium ion mass balance."
+  },
+  "pH": {
+    "classification": "SIMULATED",
+    "unit": "pH units",
+    "description": "Dynamic basin pH shifting with evaporative aeration and CO2 degassing.",
+    "derivation_formula": "pH = clip(source_pH + 0.75 * (CoC - 1) / (CoC + 0.5), 6.0, 9.2)",
+    "assumptions": "Carbonate equilibrium degassing model under open induced-draft aeration."
+  },
+  "temperature_C": {
+    "classification": "SIMULATED",
+    "unit": "\u00b0C",
+    "description": "Basin bulk water temperature in equilibrium with heat load and ambient temperature.",
+    "derivation_formula": "temperature_C = clip(ambient_temp + 4.0 + 0.5 * (thermal_load_MW / 10.0), 18.0, 42.0)",
+    "assumptions": "Approach temperature model with wet-bulb convective dissipation."
+  },
+  "Cl_mg_l": {
+    "classification": "SIMULATED",
+    "unit": "mg/L",
+    "description": "Chloride ion concentration in basin.",
+    "differential_equation": "d(V*Cl)/dt = makeup_flow * Cl_in - blowdown_flow * Cl_basin",
+    "assumptions": "Non-volatile conservative anion mass balance."
+  },
+  "SO4_mg_l": {
+    "classification": "SIMULATED",
+    "unit": "mg/L",
+    "description": "Sulfate ion concentration in basin.",
+    "differential_equation": "d(V*SO4)/dt = makeup_flow * SO4_in - blowdown_flow * SO4_basin",
+    "assumptions": "Non-volatile conservative anion mass balance."
+  },
+  "Ca_mg_l": {
+    "classification": "SIMULATED",
+    "unit": "mg/L",
+    "description": "Calcium ion concentration in basin.",
+    "differential_equation": "d(V*Ca)/dt = makeup_flow * Ca_in - blowdown_flow * Ca_basin",
+    "assumptions": "Conservative cation mass balance prior to macroscopic precipitation."
+  },
+  "makeup_m3_h": {
+    "classification": "SIMULATED",
+    "unit": "m\u00b3/h",
+    "description": "Inflow rate of fresh makeup water valve (FCV-101), actuated by basin level controller.",
+    "controller_rule": "Makeup ON when volume < 0.995 * capacity, capacity = 8.0 m\u00b3/h",
+    "assumptions": "Proportional float-level valve actuation."
+  },
+  "blowdown_m3_h": {
+    "classification": "SIMULATED",
+    "unit": "m\u00b3/h",
+    "description": "Outflow rate of blowdown bleed valve (BDV-201), actuated by the active control policy.",
+    "controller_rule": "Governed by Baseline, Risk-aware, or Water-use optimization control policy.",
+    "assumptions": "Fast-acting motorized bleed valve with max capacity = 5.0 m\u00b3/h."
+  },
+  "makeup_active": {
+    "classification": "SIMULATED",
+    "unit": "boolean",
+    "description": "Actuator valve status for makeup inflow."
+  },
+  "blowdown_active": {
+    "classification": "SIMULATED",
+    "unit": "boolean",
+    "description": "Actuator valve status for blowdown bleed."
+  },
+  "mean_water_age_h": {
+    "classification": "SIMULATED",
+    "unit": "hours",
+    "description": "Mean hydraulic residence time of water molecules currently inside the basin.",
+    "differential_equation": "d(V*tau)/dt = V - (blowdown_flow + evap_flow) * tau",
+    "assumptions": "Continuously mixed hydraulic age inventory."
+  },
+  "water_balance_residual_m3": {
+    "classification": "SIMULATED",
+    "unit": "m\u00b3",
+    "description": "Numerical residual verification for water volume mass conservation (must be < 1e-10)."
+  },
+  "chloride_balance_residual_mg": {
+    "classification": "SIMULATED",
+    "unit": "mg",
+    "description": "Numerical residual verification for chloride mass conservation (must be < 1e-10)."
+  },
+  "sulfate_balance_residual_mg": {
+    "classification": "SIMULATED",
+    "unit": "mg",
+    "description": "Numerical residual verification for sulfate mass conservation (must be < 1e-10)."
+  },
+  "calcium_balance_residual_mg": {
+    "classification": "SIMULATED",
+    "unit": "mg",
+    "description": "Numerical residual verification for calcium mass conservation (must be < 1e-10)."
+  },
+  "run_id": {
+    "classification": "ASSUMED",
+    "unit": "integer ID",
+    "description": "Continuous 72-hour operational trajectory index (1 to 18) for zero-leakage ML evaluation."
+  },
+  "scenario_name": {
+    "classification": "ASSUMED",
+    "unit": "categorical",
+    "description": "Operational regime classification based on empirical seasonal thermal load and intake chemistry."
+  },
+  "policy_name": {
+    "classification": "ASSUMED",
+    "unit": "categorical",
+    "description": "Active cooling-water control policy ('Baseline', 'Risk-aware', 'Water-use optimization')."
+  },
+  "data_type": {
+    "classification": "ASSUMED",
+    "unit": "string",
+    "description": "Always tagged as 'REAL_DRIVING_SIMULATED_BASIN' to maintain absolute scientific transparency."
+  },
+  "split": {
+    "classification": "ASSUMED",
+    "unit": "string",
+    "description": "Machine learning dataset partition ('TRAIN', 'VAL', 'TEST') strictly assigned by run_id."
+  },
+  "risk_category": {
+    "classification": "DERIVED",
+    "unit": "categorical ('Normal', 'Elevated', 'Critical')",
+    "description": "Discrete risk category threshold derived from WQRI."
+  }
+}
