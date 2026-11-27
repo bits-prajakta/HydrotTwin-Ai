@@ -462,17 +462,18 @@ if nav_selection == "1. Overview":
         b_class = "status-normal" if fill_pct >= 30 else "status-warning"
         st.markdown(render_metric_card("Tank Level", f"{fill_pct:.1f}%", "Status: Normal" if fill_pct >= 30 else "Status: Low", b_class), unsafe_allow_html=True)
 
-    # Row 2: 3 Cards (Matching Screenshot)
+    # Row 2: 4 Cards (Balanced 4x2 Grid)
     r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
     with r2_c1:
         st.markdown(render_metric_card("Basin Volume", f"{current_row['basin_volume_m3']:,.1f} m³", "Status: Normal", "status-normal"), unsafe_allow_html=True)
     
     with r2_c2:
         eff_pct = sim_metrics.get("cooling_efficiency_pct", 96.9)
-        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Optimal", "status-normal"), unsafe_allow_html=True)
         
     with r2_c3:
-        st.empty()
+        w_age = current_row.get("mean_water_age_h", 0.0)
+        st.markdown(render_metric_card("Water Age", f"{w_age:.1f} h", "Status: Normal" if w_age < 48 else "Status: Aged", "status-normal"), unsafe_allow_html=True)
 
     with r2_c4:
         st.markdown(render_metric_card("System Status", "Active", "Status: Normal", "status-normal"), unsafe_allow_html=True)
