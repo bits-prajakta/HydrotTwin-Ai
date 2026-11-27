@@ -36,18 +36,32 @@ st.set_page_config(
 )
 
 MODERN_CSS = """
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+
 /* Global Modern Reset with Open Sans and Fallback Stack */
-html, body, [class*="css"], .stApp, button, input, select, textarea, p, span, div, h1, h2, h3, h4, h5, h6, label, table, th, td {
+html, body, [class*="css"], .stApp, .stMarkdown, .stText, p, h1, h2, h3, h4, h5, h6, label, table, th, td, input, select, textarea {
     font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
 }
 
 html, body, .stApp {
     background-color: #F8FAFC !important;
     color: #0F172A !important;
+}
+
+/* Preserve Streamlit Native Material Icons (Prevents ligature text leaks) */
+[data-testid*="stIcon"],
+[class*="material-symbols"],
+[class*="material-icons"],
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-symbols-outlined,
+span[translate="no"],
+button[data-testid="stSidebarCollapseButton"] span,
+div[data-testid="stExpander"] summary span:first-child {
+    font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
+    font-feature-settings: 'liga' 1 !important;
+    letter-spacing: normal !important;
 }
 
 /* Streamlit Header & Top Padding Fix */
@@ -295,7 +309,10 @@ section[data-testid="stSidebar"] button:hover {
 }
 </style>
 """
-st.markdown(MODERN_CSS, unsafe_allow_html=True)
+if hasattr(st, "html"):
+    st.html(MODERN_CSS)
+else:
+    st.markdown(MODERN_CSS, unsafe_allow_html=True)
 
 
 # =========================================================
