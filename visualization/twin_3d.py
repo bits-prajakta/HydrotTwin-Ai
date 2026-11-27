@@ -86,11 +86,11 @@ def generate_3d_twin_html(df: pd.DataFrame, config: Dict[str, Any], initial_step
 <title>HYDROTWIN-AI 3D Digital Twin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
 {three_script}
 {controls_script}
 <style>
-  * {{ box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Lora', 'Georgia', serif; }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif; }}
   body, html {{ width: 100%; height: 100%; overflow: hidden; background: #0b1320; color: #f1f5f9; }}
   #canvas-container {{ width: 100%; height: 100%; position: relative; }}
   
@@ -263,11 +263,11 @@ def generate_3d_twin_html(df: pd.DataFrame, config: Dict[str, Any], initial_step
 
   <!-- Camera Presets -->
   <div class="camera-presets">
-    <button class="cam-btn" onclick="setCameraView('isometric')">🌐 Isometric View</button>
-    <button class="cam-btn" onclick="setCameraView('top')">📐 Top P&ID View</button>
-    <button class="cam-btn" onclick="setCameraView('basin')">💧 Basin Zoom</button>
-    <button class="cam-btn" onclick="setCameraView('datacenter')">🖥️ Data Center Zoom</button>
-    <button class="cam-btn" onclick="resetCamera()">↺ Reset Camera</button>
+    <button class="cam-btn" onclick="setCameraView('isometric')">Isometric View</button>
+    <button class="cam-btn" onclick="setCameraView('top')">Top P&ID View</button>
+    <button class="cam-btn" onclick="setCameraView('basin')">Basin Zoom</button>
+    <button class="cam-btn" onclick="setCameraView('datacenter')">Data Center Zoom</button>
+    <button class="cam-btn" onclick="resetCamera()">Reset Camera</button>
   </div>
 
   <!-- Legend -->
@@ -292,10 +292,10 @@ def generate_3d_twin_html(df: pd.DataFrame, config: Dict[str, Any], initial_step
     </div>
     <div class="controls-row">
       <div class="btn-group">
-        <button id="btn-play" class="ctrl-btn" onclick="togglePlay()">▶ Play</button>
-        <button class="ctrl-btn" onclick="stepTime(-1)">⏮ Step</button>
-        <button class="ctrl-btn" onclick="stepTime(1)">⏭ Step</button>
-        <button class="ctrl-btn" onclick="resetPlayback()">↺ Reset</button>
+        <button id="btn-play" class="ctrl-btn" onclick="togglePlay()">Play</button>
+        <button class="ctrl-btn" onclick="stepTime(-1)">Step -</button>
+        <button class="ctrl-btn" onclick="stepTime(1)">Step +</button>
+        <button class="ctrl-btn" onclick="resetPlayback()">Reset</button>
         <label style="color:#94a3b8; margin-left:8px;">Speed:</label>
         <select id="speed-select" class="speed-select" onchange="onSpeedChange(this.value)">
           <option value="0.25">0.25x</option>
@@ -1006,17 +1006,17 @@ function togglePlay() {{
   isPlaying = !isPlaying;
   const btn = document.getElementById('btn-play');
   if (isPlaying) {{
-    btn.innerText = '⏸ Pause';
+    btn.innerText = 'Pause';
     btn.classList.add('active');
   }} else {{
-    btn.innerText = '▶ Play';
+    btn.innerText = 'Play';
     btn.classList.remove('active');
   }}
 }}
 
 function stepTime(dir) {{
   isPlaying = false;
-  document.getElementById('btn-play').innerText = '▶ Play';
+  document.getElementById('btn-play').innerText = 'Play';
   document.getElementById('btn-play').classList.remove('active');
   currentStep = Math.max(0, Math.min(totalSteps, currentStep + dir));
   updateSceneState(currentStep);

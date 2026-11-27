@@ -31,16 +31,21 @@ from engine.recommender import get_cooling_recommendation
 # =========================================================
 st.set_page_config(
     page_title="HydroTwin-AI",
-    page_icon="💧",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 MODERN_CSS = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
 <style>
-/* Global Modern Reset */
-html, body, [class*="css"], .stApp {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+/* Global Modern Reset with Open Sans and Fallback Stack */
+html, body, [class*="css"], .stApp, button, input, select, textarea, p, span, div, h1, h2, h3, h4, h5, h6, label, table, th, td {
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+}
+
+html, body, .stApp {
     background-color: #F8FAFC !important;
     color: #0F172A !important;
 }
@@ -320,21 +325,21 @@ with st.sidebar:
     nav_selection = st.radio(
         "Navigation",
         [
-            "🏠 1. Overview",
-            "⛲ 2. Digital Twin",
-            "💧 3. Water Quality",
-            "🏷️ 4. Predictions",
-            "⚠️ 5. Risk Analysis",
-            "📋 6. Recommendations",
-            "🔀 7. Simulation",
-            "📄 8. Reports",
-            "⚙️ 9. Settings"
+            "1. Overview",
+            "2. Digital Twin",
+            "3. Water Quality",
+            "4. Predictions",
+            "5. Risk Analysis",
+            "6. Recommendations",
+            "7. Simulation",
+            "8. Reports",
+            "9. Settings"
         ],
         label_visibility="collapsed"
     )
 
     st.markdown("<br>", unsafe_allow_html=True)
-    with st.expander("⚙️ Quick Simulation Controls", expanded=False):
+    with st.expander("Quick Simulation Controls", expanded=False):
         q_src = st.selectbox(
             "Water Source",
             list(WATER_PROFILES.keys()),
@@ -384,7 +389,8 @@ def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fil
         fillcolor="rgba(37, 99, 235, 0.06)" if fill else None,
     ))
     fig.update_layout(
-        title=dict(text=title, font=dict(family="inherit", size=14, color="#0F172A")),
+        font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A"),
+        title=dict(text=title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=14, color="#0F172A")),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=height,
@@ -393,15 +399,15 @@ def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fil
             showgrid=True,
             gridcolor="#F1F5F9",
             linecolor="#E2E8F0",
-            tickfont=dict(size=10, color="#64748B")
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=10, color="#64748B")
         ),
         yaxis=dict(
             title=y_label,
             showgrid=True,
             gridcolor="#F1F5F9",
             linecolor="#E2E8F0",
-            tickfont=dict(size=10, color="#64748B"),
-            title_font=dict(size=11, color="#64748B")
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=10, color="#64748B"),
+            title_font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#64748B")
         ),
         hovermode="x unified"
     )
@@ -413,7 +419,7 @@ def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fil
 # =========================================================
 
 # --- PAGE 1: OVERVIEW (EXACT MATCH TO DESIGN SCREENSHOT) ---
-if nav_selection == "🏠 1. Overview":
+if nav_selection == "1. Overview":
     st.markdown('<div class="page-title">Overview</div>', unsafe_allow_html=True)
     
     # Row 1: 4 Cards
@@ -485,7 +491,7 @@ if nav_selection == "🏠 1. Overview":
 
 
 # --- PAGE 2: DIGITAL TWIN ---
-elif nav_selection == "⛲ 2. Digital Twin":
+elif nav_selection == "2. Digital Twin":
     st.markdown('<div class="page-title">Digital Twin Simulation</div>', unsafe_allow_html=True)
     
     col_t1, col_t2 = st.columns([1.5, 3.5])
@@ -513,7 +519,7 @@ elif nav_selection == "⛲ 2. Digital Twin":
 
 
 # --- PAGE 3: WATER QUALITY ---
-elif nav_selection == "💧 3. Water Quality":
+elif nav_selection == "3. Water Quality":
     st.markdown('<div class="page-title">Water Chemistry & Kinetics</div>', unsafe_allow_html=True)
     
     # Calculate mmol/L from mg/L
@@ -548,7 +554,7 @@ elif nav_selection == "💧 3. Water Quality":
 
 
 # --- PAGE 4: PREDICTIONS ---
-elif nav_selection == "🏷️ 4. Predictions":
+elif nav_selection == "4. Predictions":
     st.markdown('<div class="page-title">Predictive ML Analytics</div>', unsafe_allow_html=True)
     
     p1, p2, p3 = st.columns(3)
@@ -571,7 +577,7 @@ elif nav_selection == "🏷️ 4. Predictions":
 
 
 # --- PAGE 5: RISK ANALYSIS ---
-elif nav_selection == "⚠️ 5. Risk Analysis":
+elif nav_selection == "5. Risk Analysis":
     st.markdown('<div class="page-title">Scaling & Corrosion Risk Analysis</div>', unsafe_allow_html=True)
     
     k1, k2, k3 = st.columns(3)
@@ -595,7 +601,7 @@ elif nav_selection == "⚠️ 5. Risk Analysis":
 
 
 # --- PAGE 6: RECOMMENDATIONS ---
-elif nav_selection == "📋 6. Recommendations":
+elif nav_selection == "6. Recommendations":
     st.markdown('<div class="page-title">AI Decision Support & Source Selection</div>', unsafe_allow_html=True)
     
     rec = get_cooling_recommendation(curr_cfg, df)
@@ -620,7 +626,7 @@ elif nav_selection == "📋 6. Recommendations":
 
 
 # --- PAGE 7: SIMULATION ---
-elif nav_selection == "🔀 7. Simulation":
+elif nav_selection == "7. Simulation":
     st.markdown('<div class="page-title">Policy & Scenario Comparison</div>', unsafe_allow_html=True)
     
     sc_col1, sc_col2 = st.columns([2, 2])
@@ -645,7 +651,7 @@ elif nav_selection == "🔀 7. Simulation":
 
 
 # --- PAGE 8: REPORTS ---
-elif nav_selection == "📄 8. Reports":
+elif nav_selection == "8. Reports":
     st.markdown('<div class="page-title">Operational Reports & Exports</div>', unsafe_allow_html=True)
     
     rep1, rep2, rep3 = st.columns(3)
@@ -666,12 +672,12 @@ elif nav_selection == "📄 8. Reports":
 
 
 # --- PAGE 9: SETTINGS ---
-elif nav_selection == "⚙️ 9. Settings":
+elif nav_selection == "9. Settings":
     st.markdown('<div class="page-title">Master Simulator Configuration & Parameters</div>', unsafe_allow_html=True)
     
     with st.form("master_simulator_form"):
         # Section 1: Water Source & Chemical Profile
-        st.markdown("##### 💧 1. Makeup Water Source & Profile")
+        st.markdown("##### 1. Makeup Water Source & Profile")
         s_c1, s_c2 = st.columns([1.5, 2.5])
         with s_c1:
             cfg_source = st.selectbox(
@@ -685,7 +691,7 @@ elif nav_selection == "⚙️ 9. Settings":
 
         # Section 2: Time & Hydraulics
         st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### ⏱️ 2. Simulation Time & Basin Hydraulics")
+        st.markdown("##### 2. Simulation Time & Basin Hydraulics")
         t_c1, t_c2, t_c3, t_c4 = st.columns(4)
         with t_c1:
             cfg_dur = st.number_input("Duration (hours)", min_value=6.0, max_value=336.0, value=float(curr_cfg.get("duration_h", 72.0)), step=6.0)
@@ -700,7 +706,7 @@ elif nav_selection == "⚙️ 9. Settings":
 
         # Section 3: Thermal Load & Pumping
         st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### ⚡ 3. Thermal Energy & Pumping Capacities")
+        st.markdown("##### 3. Thermal Energy & Pumping Capacities")
         p_c1, p_c2, p_c3, p_c4 = st.columns(4)
         with p_c1:
             cfg_load = st.number_input("IT Thermal Load (MW)", min_value=0.0, max_value=100.0, value=float(curr_cfg.get("thermal_load", 10.0)), step=1.0)
@@ -713,7 +719,7 @@ elif nav_selection == "⚙️ 9. Settings":
 
         # Section 4: Control Policy & Threshold Setpoints
         st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### ⚖️ 4. Control Policy & Threshold Setpoints")
+        st.markdown("##### 4. Control Policy & Threshold Setpoints")
         cp_c1, cp_c2, cp_c3, cp_c4 = st.columns(4)
         with cp_c1:
             pol_opts = ["Baseline", "Risk-aware", "Water-use optimization"]
@@ -734,7 +740,7 @@ elif nav_selection == "⚙️ 9. Settings":
 
         # Section 5: Tariffs
         st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### 💰 5. Municipal Tariffs & Maintenance Penalties")
+        st.markdown("##### 5. Municipal Tariffs & Maintenance Penalties")
         tf_c1, tf_c2, tf_c3, tf_c4 = st.columns(4)
         with tf_c1:
             cfg_cost_w = st.number_input("Freshwater Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("water_tariff_inr_m3", 45.0)), step=5.0)
@@ -746,7 +752,7 @@ elif nav_selection == "⚙️ 9. Settings":
             cfg_cost_desc = st.number_input("Descaling Penalty (₹/event)", min_value=0.0, max_value=50000.0, value=float(curr_cfg.get("descaling_penalty_inr", 2500.0)), step=250.0)
 
         st.markdown("<br>", unsafe_allow_html=True)
-        btn_apply = st.form_submit_button("💾 Apply All Parameters & Re-Run Full Simulator", type="primary", use_container_width=True)
+        btn_apply = st.form_submit_button("Apply All Parameters & Re-Run Full Simulator", type="primary", use_container_width=True)
         
         if btn_apply:
             new_full_cfg = {
@@ -775,6 +781,6 @@ elif nav_selection == "⚙️ 9. Settings":
             st.session_state["config"] = merged_cfg
             st.session_state["df"] = simulate_system(merged_cfg)
             st.session_state["selected_step"] = 0
-            st.success("✅ Parameters successfully applied! Simulator re-run with new parameters.")
+            st.success("Parameters successfully applied. Simulator re-run with new parameters.")
             time.sleep(0.5)
             st.rerun()

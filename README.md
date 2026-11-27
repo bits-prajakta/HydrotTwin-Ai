@@ -1,4 +1,4 @@
-# 💧 HydroTwin-AI: Predictive Water Quality Management for Sustainable Data Center Cooling
+# HydroTwin-AI: Predictive Water Quality Management for Sustainable Data Center Cooling
 
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/Framework-Streamlit-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
@@ -12,22 +12,22 @@
 
 ---
 
-## 📌 Table of Contents
-1. [Research Overview & Problem Statement](#-research-overview--problem-statement)
-2. [What Makes HydroTwin-AI Novel?](#-what-makes-hydrotwin-ai-novel)
-3. [System Architecture & Business Flow](#-system-architecture--business-flow)
-4. [Dashboard Gallery (The 6 Tabs)](#-dashboard-gallery-the-6-tabs)
-5. [Key Empirical & ML Results](#-key-empirical--ml-results)
-6. [Physics & Mass Conservation Engine](#-physics--mass-conservation-engine)
-7. [Drawdown-Protected "True Water Saved" Accounting](#-drawdown-protected-true-water-saved-accounting)
-8. [Quickstart: Run in 60 Seconds](#-quickstart-run-in-60-seconds)
-9. [Dataset Provenance & Verified Citations](#-dataset-provenance--verified-citations)
-10. [Defense & Presentation Master Numbers](#-defense--presentation-master-numbers)
-11. [Citation (BibTeX & IEEE)](#-citation)
+## Table of Contents
+1. [Research Overview & Problem Statement](#research-overview--problem-statement)
+2. [What Makes HydroTwin-AI Novel?](#what-makes-hydrotwin-ai-novel)
+3. [System Architecture & Business Flow](#system-architecture--business-flow)
+4. [Dashboard Gallery](#dashboard-gallery)
+5. [Key Empirical & ML Results](#key-empirical--ml-results)
+6. [Physics & Mass Conservation Engine](#physics--mass-conservation-engine)
+7. [Drawdown-Protected "True Water Saved" Accounting](#drawdown-protected-true-water-saved-accounting)
+8. [Quickstart: Run in 60 Seconds](#quickstart-run-in-60-seconds)
+9. [Dataset Provenance & Verified Citations](#dataset-provenance--verified-citations)
+10. [Defense & Presentation Master Numbers](#defense--presentation-master-numbers)
+11. [Citation (BibTeX & IEEE)](#citation)
 
 ---
 
-## 🔬 Research Overview & Problem Statement
+## Research Overview & Problem Statement
 
 Hyperscale data centers powering modern AI models reject tens of megawatts ($10\text{--}40\text{ MW}$) of thermal heat, predominantly utilizing wet evaporative cooling towers. Evaporation purges pure water vapor into the atmosphere, concentrating dissolved minerals ($\text{Cl}^-$, $\text{SO}_4^{2-}$, $\text{Ca}^{2+}$) in the recirculating basin.
 
@@ -50,7 +50,7 @@ Hyperscale data centers powering modern AI models reject tens of megawatts ($10\
 
 ---
 
-## 🌟 What Makes HydroTwin-AI Novel?
+## What Makes HydroTwin-AI Novel?
 
 | Capability | Conventional Data Center Cooling | **HydroTwin-AI (This Work)** |
 | :--- | :--- | :--- |
@@ -63,7 +63,7 @@ Hyperscale data centers powering modern AI models reject tens of megawatts ($10\
 
 ---
 
-## 🏗️ System Architecture & Business Flow
+## System Architecture & Business Flow
 
 ### High-Level Business Workflow
 
@@ -114,24 +114,24 @@ flowchart LR
 
 ---
 
-## 🖼️ Dashboard Gallery (The 6 Tabs)
+## Dashboard Gallery (The 6 Tabs)
 
 The interactive Streamlit interface operates across 6 dedicated operational views:
 
 | Tab | Interface View | Description & Highlights |
 | :---: | :--- | :--- |
-| **1** | **🏭 System Overview & Digital Twin** | Real-time 2D P&ID flow diagram, interactive 3D WebGL virtual plant, and live mass balance summary (**0.0000 m³ residual**). |
-| **2** | **🧪 Water Chemistry & Risk Indices** | Multi-parameter tracking for EC, derived TDS ($0.65 \times \text{EC}$), pH, hardness, SRI, CRI, and the composite **WQRI gauge**. |
-| **3** | **🤖 Predictive ML Analytics** | Multi-horizon forecasting benchmarks (+1h, +2h, +4h) and grouped permutation feature importance chart (**77.0% mineral cluster**). |
-| **4** | **⚖️ Control Policy Comparison** | Side-by-side comparison of Baseline vs. Risk-Aware vs. Water-Use Optimization with honest **Net Basin $\Delta V$** accounting. |
-| **5** | **💡 Prescriptive AI Recommender** | Proactive blowdown scheduler (hour 37.0 trigger when predicted $\text{WQRI} > 0.51$) and multi-criteria source ranking (45% Risk / 30% Cost / 25% Water). |
-| **6** | **📂 Data Provenance & Range Check** | Provenance cards for ASHRAE BDG2, USGS NWIS river telemetry, and empirical range check against the AquaSPICE pilot dataset. |
+| **1** | **System Overview & Digital Twin** | Real-time 2D P&ID flow diagram, interactive 3D WebGL virtual plant, and live mass balance summary (**0.0000 m³ residual**). |
+| **2** | **Water Chemistry & Risk Indices** | Multi-parameter tracking for EC, derived TDS ($0.65 \times \text{EC}$), pH, hardness, SRI, CRI, and the composite **WQRI gauge**. |
+| **3** | **Predictive ML Analytics** | Multi-horizon forecasting benchmarks (+1h, +2h, +4h) and grouped permutation feature importance chart (**77.0% mineral cluster**). |
+| **4** | **Control Policy Comparison** | Side-by-side comparison of Baseline vs. Risk-Aware vs. Water-Use Optimization with honest **Net Basin $\Delta V$** accounting. |
+| **5** | **Prescriptive AI Recommender** | Proactive blowdown scheduler (hour 37.0 trigger when predicted $\text{WQRI} > 0.51$) and multi-criteria source ranking (45% Risk / 30% Cost / 25% Water). |
+| **6** | **Data Provenance & Range Check** | Provenance cards for ASHRAE BDG2, USGS NWIS river telemetry, and empirical range check against the AquaSPICE pilot dataset. |
 
 *(High-resolution visual backups for all 6 tabs are available in [`docs/screenshots/`](docs/screenshots/)).*
 
 ---
 
-## 📊 Key Empirical & ML Results
+## Key Empirical & ML Results
 
 ### 1. Multi-Horizon Forecasting Accuracy (Held-Out Whole Test Runs)
 Models were evaluated on strictly held-out 72-hour operational runs (zero temporal data leakage):
@@ -157,7 +157,7 @@ Permuting correlated minerals jointly eliminates multicollinear distortion:
 
 ---
 
-## ⚙️ Physics & Mass Conservation Engine
+## Physics & Mass Conservation Engine
 
 ### 1. Water Volume Balance
 $$\frac{dV}{dt} = \dot{V}_{makeup}(t) - \dot{V}_{blowdown}(t) - \dot{V}_{evap}(t)$$
@@ -174,7 +174,7 @@ Coupled with Ryznar Stability Index (SRI) for scaling and Larson-Skold Index (CR
 
 ---
 
-## 💧 Drawdown-Protected "True Water Saved" Accounting
+## Drawdown-Protected "True Water Saved" Accounting
 
 In cooling research, algorithms frequently claim "water savings" merely by letting the basin water level drain. HydroTwin-AI introduces and enforces:
 
@@ -185,7 +185,7 @@ $$\text{True Water Saved} = (\text{Makeup}_{base} - \text{Makeup}_{policy}) + (\
 
 ---
 
-## 🚀 Quickstart: Run in 60 Seconds
+## Quickstart: Run in 60 Seconds
 
 ### Prerequisites
 - Windows, Linux, or macOS
@@ -213,11 +213,11 @@ pytest -v
 # 4. Launch Streamlit operations dashboard
 streamlit run app.py
 ```
-👉 Open your browser at **`http://localhost:8501`**
+Open your browser at **`http://localhost:8501`**
 
 ---
 
-## 📚 Dataset Provenance & Verified Citations
+## Dataset Provenance & Verified Citations
 
 HydroTwin-AI uses **real-input-driven boundary conditions**:
 * **Thermal Heat Rejection ($P_{thermal}$):** Real chilled-water meter telemetry (kW) from the **ASHRAE Building Data Genome 2** (`Cockatoo_science_Rex` data center).
@@ -226,7 +226,7 @@ HydroTwin-AI uses **real-input-driven boundary conditions**:
 
 ---
 
-## 🎯 Defense & Presentation Master Numbers
+## Defense & Presentation Master Numbers
 
 * **Water Mass Balance Residual:** `0.0000 m³` (Machine precision)
 * **Solute Mass Residual:** `< 10⁻¹⁰ mg` (Cl⁻, SO₄²⁻, Ca²⁺)
@@ -239,6 +239,9 @@ HydroTwin-AI uses **real-input-driven boundary conditions**:
 
 ---
 
+## Citation
+
+If you use or reference HydroTwin-AI in academic work, please cite this project.
 
 
 ---
