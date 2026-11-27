@@ -415,11 +415,12 @@ if "config" not in st.session_state:
 if "df" not in st.session_state:
     st.session_state["df"] = simulate_system(st.session_state["config"])
 
-if "selected_step" not in st.session_state:
-    st.session_state["selected_step"] = 0
-
 curr_cfg = st.session_state["config"]
 df = st.session_state["df"]
+
+if "selected_step" not in st.session_state or st.session_state["selected_step"] >= len(df):
+    st.session_state["selected_step"] = 0
+
 sim_metrics = compute_simulation_metrics(df, curr_cfg)
 current_row = df.iloc[min(st.session_state["selected_step"], len(df) - 1)]
 
@@ -639,8 +640,7 @@ elif nav_selection == "2. Digital Twin":
     with col_t1:
         view_opt = st.radio("Display Mode", ["2D Schematic (P&ID)", "3D Virtual Plant (WebGL)"], horizontal=True)
     with col_t2:
-        step_idx = st.slider("Timeline (Hours)", 0, len(df)-1, value=st.session_state["selected_step"], format="%d h")
-        st.session_state["selected_step"] = step_idx
+        step_idx = st.slider("Timeline (Hours)", 0, len(df)-1, key="selected_step", format="%d h")
         current_row = df.iloc[step_idx]
 
     # Metrics Bar (Styled using consistent SaaS KPI Cards)

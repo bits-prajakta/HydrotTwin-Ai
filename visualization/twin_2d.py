@@ -611,6 +611,12 @@ function resetPlayback() {{
 }}
 
 function onSliderScrub(val) {{
+  isPlaying = false;
+  const btn = document.getElementById('btn-play');
+  if (btn) {{
+    btn.innerText = 'Play';
+    btn.classList.remove('active');
+  }}
   currentStep = parseInt(val, 10);
   updateHud(currentStep);
 }}
