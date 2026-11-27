@@ -233,12 +233,21 @@ function drawPnd() {{
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }}
 
-  // Coordinate Anchor Ratios
-  const srcX = w * 0.08, srcY = h * 0.32, srcW = 120, srcH = 160;
-  const basinX = w * 0.38, basinY = h * 0.42, basinW = 220, basinH = 150;
-  const dcX = w * 0.78, dcY = h * 0.32, dcW = 150, dcH = 170;
-  const ctX = w * 0.38, ctY = h * 0.16, ctW = 220, ctH = 90;
-  const sumpX = w * 0.12, sumpY = h * 0.75, sumpW = 100, sumpH = 70;
+  // Coordinate Anchor Ratios with guaranteed non-overlapping layout
+  const ctX = w * 0.38, ctY = Math.max(25, h * 0.12), ctW = 220, ctH = 85;
+  const basinX = w * 0.38, basinY = Math.max(ctY + ctH + 30, h * 0.40), basinW = 220, basinH = 145;
+  const srcX = w * 0.08, srcY = basinY - 20, srcW = 120, srcH = 150;
+  const sumpX = w * 0.10, sumpY = Math.min(h - 75, basinY + basinH + 20), sumpW = 100, sumpH = 65;
+
+  // Data Center placed in upper-right aligned with Cooling Tower loop
+  const dcW = 150, dcH = 90;
+  const dcX = Math.min(w - dcW - 20, w * 0.78);
+  const dcY = ctY + 5;
+
+  // Online Sensors Station placed strictly below Data Center with guaranteed vertical clearance
+  const sensorW = 270, sensorH = 145;
+  const sensorX = Math.min(w - sensorW - 15, Math.max(basinX + basinW + 40, w * 0.67));
+  const sensorY = Math.max(basinY + 5, dcY + dcH + 35);
 
   // 1. Draw Makeup Source Tank
   ctx.fillStyle = "#164e63";
@@ -315,11 +324,11 @@ function drawPnd() {{
 
   ctx.fillStyle = "#f97316";
   ctx.font = "bold 13px sans-serif";
-  ctx.fillText("DATA CENTER", dcX + 16, dcY + 28);
+  ctx.fillText("DATA CENTER", dcX + 16, dcY + 25);
   ctx.font = "11px sans-serif";
   ctx.fillStyle = "#fed7aa";
-  ctx.fillText("IT Load: " + data.thermal_load.toFixed(1) + " MW", dcX + 16, dcY + 52);
-  ctx.fillText("Cooling: Evaporative Loop", dcX + 16, dcY + 72);
+  ctx.fillText("IT Load: " + data.thermal_load.toFixed(1) + " MW", dcX + 16, dcY + 48);
+  ctx.fillText("Cooling: Evaporative Loop", dcX + 16, dcY + 68);
 
   // 5. Draw Discharge Sump Well
   ctx.fillStyle = "#1e293b";
@@ -395,17 +404,26 @@ function drawPnd() {{
   ];
   drawPipe(makeupPts, "#16a34a", data.makeup_flow, data.makeup_active);
 
-  // 2. Cold Water Supply Line (Basin -> DC)
+  // 2. Cold Water Supply Line (Basin -> Sensor Station -> Data Center)
+  const pipeMidX = (basinX + basinW + sensorX) / 2;
   const supplyPts = [
-    {{ x: basinX + basinW, y: basinY + 110 }},
-    {{ x: dcX, y: basinY + 110 }}
+    {{ x: basinX + basinW, y: basinY + 35 }},
+    {{ x: pipeMidX, y: basinY + 35 }},
+    {{ x: pipeMidX, y: dcY + dcH - 25 }},
+    {{ x: dcX, y: dcY + dcH - 25 }}
   ];
   drawPipe(supplyPts, "#0284c7", 25.0, true);
 
+  // Sensor sampling tap from supply manifold into Sensor Station
+  const tapPts = [
+    {{ x: pipeMidX, y: basinY + 35 }},
+    {{ x: sensorX, y: basinY + 35 }}
+  ];
+  drawPipe(tapPts, "#38bdf8", 5.0, true);
+
   // 3. Warm Water Return Line (DC -> Cooling Tower)
   const returnPts = [
-    {{ x: dcX + 40, y: dcY }},
-    {{ x: dcX + 40, y: ctY + 45 }},
+    {{ x: dcX, y: ctY + 45 }},
     {{ x: ctX + ctW, y: ctY + 45 }}
   ];
   drawPipe(returnPts, "#ea580c", 25.0, true);
@@ -454,7 +472,6 @@ function drawPnd() {{
   drawValve(basinX + 40, sumpY + 35, "BDV-201", data.blowdown_active);
 
   // --- Draw Sensor Display Station ---
-  const sensorX = w * 0.68, sensorY = h * 0.60, sensorW = 270, sensorH = 150;
   ctx.fillStyle = "#1e293b";
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 1.5;
