@@ -235,6 +235,16 @@ section[data-testid="stSidebar"] button:hover {
     justify-content: space-between;
 }
 
+/* Enclosing White Container for Charts with Neat Border */
+.chart-card {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 12px !important;
+    padding: 16px 20px 10px 20px !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
+    margin-bottom: 16px !important;
+}
+
 .kpi-title {
     font-size: 0.82rem;
     font-weight: 500;
@@ -395,39 +405,72 @@ def render_metric_card(title: str, value: str, badge_text: str, badge_class: str
     """
 
 
+# Centralized Chart Theme Enforcing Sharp Borders, Defined Shape, and Crisp Open Sans Typography
+def apply_chart_theme(fig, title=None, height=330, x_title=None, y_title=None):
+    fig.update_layout(
+        font=dict(
+            family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            size=12,
+            color="#0F172A"
+        ),
+        title=dict(
+            text=f"<b>{title}</b>" if title else "",
+            font=dict(
+                family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+                size=14,
+                color="#0F172A"
+            ),
+            x=0.01,
+            y=0.96,
+        ) if title else None,
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=height,
+        margin=dict(l=55, r=20, t=45 if title else 20, b=45 if x_title else 30),
+        xaxis=dict(
+            title=dict(text=x_title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A")) if x_title else None,
+            showline=True,
+            linewidth=1.2,
+            linecolor="#CBD5E1",
+            mirror=True,
+            showgrid=True,
+            gridcolor="#F1F5F9",
+            gridwidth=1,
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+        ),
+        yaxis=dict(
+            title=dict(text=y_title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A")) if y_title else None,
+            showline=True,
+            linewidth=1.2,
+            linecolor="#CBD5E1",
+            mirror=True,
+            showgrid=True,
+            gridcolor="#F1F5F9",
+            gridwidth=1,
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+        ),
+        hoverlabel=dict(
+            bgcolor="#0F172A",
+            font_size=12,
+            font_family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            font_color="#FFFFFF"
+        )
+    )
+    return fig
+
+
 # Helper function to plot clean modern charts
 def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fill=True):
     fig = go.Figure()
     fig.add_trace(go.Scatter(
         x=x, y=y,
         mode="lines",
-        line=dict(color=color, width=2.2),
+        line=dict(color=color, width=2.4),
         fill="tozeroy" if fill else None,
-        fillcolor="rgba(37, 99, 235, 0.06)" if fill else None,
+        fillcolor="rgba(37, 99, 235, 0.08)" if fill else None,
     ))
-    fig.update_layout(
-        font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A"),
-        title=dict(text=title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=14, color="#0F172A")),
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        height=height,
-        margin=dict(l=10, r=10, t=40, b=20),
-        xaxis=dict(
-            showgrid=True,
-            gridcolor="#F1F5F9",
-            linecolor="#E2E8F0",
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=10, color="#64748B")
-        ),
-        yaxis=dict(
-            title=y_label,
-            showgrid=True,
-            gridcolor="#F1F5F9",
-            linecolor="#E2E8F0",
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=10, color="#64748B"),
-            title_font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#64748B")
-        ),
-        hovermode="x unified"
-    )
+    apply_chart_theme(fig, title=title, height=height, x_title="Time (hours)", y_title=y_label)
+    fig.update_layout(hovermode="x unified")
     return fig
 
 
@@ -484,7 +527,7 @@ if nav_selection == "1. Overview":
     chart_col, alert_col = st.columns([2.8, 1.2])
 
     with chart_col:
-        st.markdown('<div class="kpi-card" style="padding: 12px 18px 6px 18px;">', unsafe_allow_html=True)
+        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
         fig_ec = plot_clean_line_chart(
             x=df["time_h"],
             y=df["EC_estimate_uScm"],
@@ -568,19 +611,24 @@ elif nav_selection == "3. Water Quality":
     with q4:
         st.markdown(render_metric_card("Derived TDS", f"{tds_val:,.0f} mg/L", "0.65 × EC", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     fig_chem = go.Figure()
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#10B981", width=2)))
-    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#F59E0B", width=2)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2.4)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#059669", width=2.4)))
+    fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#D97706", width=2.4)))
+    apply_chart_theme(fig_chem, title="Ionic Species Accumulation Over Time", height=350, x_title="Time (hours)", y_title="Concentration (mg/L)")
     fig_chem.update_layout(
-        title="Ionic Species Accumulation (mg/L)",
-        paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", height=350,
-        xaxis=dict(showgrid=True, gridcolor="#F1F5F9"),
-        yaxis=dict(title="Concentration (mg/L)", showgrid=True, gridcolor="#F1F5F9"),
-        legend=dict(orientation="h", y=1.1)
+        legend=dict(
+            orientation="h",
+            y=1.12,
+            x=0.5,
+            xanchor="center",
+            font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+        ),
+        hovermode="x unified"
     )
     st.plotly_chart(fig_chem, use_container_width=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
 # --- PAGE 4: PREDICTIONS ---
@@ -620,14 +668,47 @@ elif nav_selection == "5. Risk Analysis":
     with k3:
         st.markdown(render_metric_card("Correlated Minerals", "77.03%", "Permutation Importance", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     imp_data = pd.DataFrame({
         "Feature": ["Mineral Cluster (EC, TDS, Cl, Hardness, Ca)", "Sulfate (SO₄)", "Basin pH", "Cycles (CoC)", "Blowdown Bleed"],
         "Importance (%)": [77.03, 8.17, 6.00, 3.06, 2.62]
     })
-    fig_imp = px.bar(imp_data, x="Importance (%)", y="Feature", orientation="h", color="Importance (%)", color_continuous_scale="Blues")
-    fig_imp.update_layout(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", height=280, yaxis=dict(autorange="reversed"))
+    fig_imp = go.Figure(go.Bar(
+        x=imp_data["Importance (%)"],
+        y=imp_data["Feature"],
+        orientation="h",
+        marker=dict(
+            color="#2563EB",
+            line=dict(color="#1D4ED8", width=1.2)
+        ),
+        text=[f"  {v:.1f}%" for v in imp_data["Importance (%)"]],
+        textposition="outside",
+        textfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+    ))
+    apply_chart_theme(fig_imp, title="Grouped Permutation Feature Importance", height=290, x_title="Relative Feature Importance (%)")
+    fig_imp.update_layout(
+        yaxis=dict(
+            autorange="reversed",
+            showline=True,
+            linewidth=1.2,
+            linecolor="#CBD5E1",
+            mirror=True,
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+        ),
+        xaxis=dict(
+            range=[0, 90],
+            showline=True,
+            linewidth=1.2,
+            linecolor="#CBD5E1",
+            mirror=True,
+            showgrid=True,
+            gridcolor="#F1F5F9",
+            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+        ),
+        margin=dict(l=10, r=40, t=50, b=45)
+    )
     st.plotly_chart(fig_imp, use_container_width=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
 # --- PAGE 6: RECOMMENDATIONS ---
