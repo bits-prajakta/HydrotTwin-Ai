@@ -45,10 +45,16 @@ html, body, [class*="css"], .stApp {
     color: #0F172A !important;
 }
 
+/* Streamlit Header & Top Padding Fix */
+header[data-testid="stHeader"] {
+    background: transparent !important;
+    z-index: 1 !important;
+}
+
 .block-container {
     max-width: 1600px !important;
-    padding-top: 1.4rem !important;
-    padding-bottom: 2rem !important;
+    padding-top: 4.5rem !important;
+    padding-bottom: 2.5rem !important;
     padding-left: 2.5rem !important;
     padding-right: 2.5rem !important;
 }
@@ -130,10 +136,12 @@ section[data-testid="stSidebar"] button:hover {
 
 /* Page Header */
 .page-title {
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     font-weight: 700;
     color: #0F172A;
-    margin-bottom: 1.1rem;
+    margin-top: 0.2rem !important;
+    margin-bottom: 1.3rem !important;
+    line-height: 1.4 !important;
     letter-spacing: -0.015em;
 }
 
