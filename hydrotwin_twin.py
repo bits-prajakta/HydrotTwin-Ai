@@ -80,46 +80,95 @@ section[data-testid="stSidebar"] > div {
     padding-left: 0.3rem;
 }
 
-/* Hide Radio Circle Bullets Completely */
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
-    display: none !important;
-}
-
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+/* Radio Button Styling & Circle Removal */
+div[data-testid="stRadio"] [role="radiogroup"] {
     gap: 4px !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label {
-    padding: 9px 14px !important;
+div[data-testid="stRadio"] [role="radiogroup"] > label {
+    background-color: transparent !important;
     border-radius: 8px !important;
+    padding: 9px 12px !important;
+    color: #334155 !important;
     font-size: 0.92rem !important;
     font-weight: 500 !important;
-    color: #334155 !important;
-    transition: all 0.15s ease-in-out !important;
+    transition: all 0.15s ease !important;
     cursor: pointer !important;
     margin-bottom: 2px !important;
     border: none !important;
-    background: transparent !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+div[data-testid="stRadio"] [role="radiogroup"] > label:hover {
     background-color: #E2E8F0 !important;
     color: #0F172A !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+div[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
     background-color: #DBEAFE !important;
     color: #1D4ED8 !important;
     font-weight: 600 !important;
 }
 
-section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
+/* Hide Radio Circle Bullets Completely */
+div[data-testid="stRadio"] [role="radiogroup"] > label > div:first-child,
+div[data-testid="stRadio"] [role="radiogroup"] > label svg,
+div[data-testid="stRadio"] [role="radiogroup"] > label input[type="radio"] {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+div[data-testid="stRadio"] [role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
     padding-left: 0 !important;
+    width: 100% !important;
+}
+
+/* Clean White Styling for All Dropdowns / Selectboxes */
+div[data-baseweb="select"],
+div[data-baseweb="select"] > div,
+div[data-baseweb="input"],
+div[data-baseweb="input"] > div,
+.stSelectbox > div > div,
+input {
+    background-color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    font-size: 0.92rem !important;
+}
+
+div[data-baseweb="select"] svg {
+    fill: #475569 !important;
+}
+
+div[data-baseweb="select"] span {
+    color: #0F172A !important;
+}
+
+/* Dropdown Menu Popover Options List */
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+ul[role="listbox"],
+li[role="option"] {
+    background-color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+}
+
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"] {
+    background-color: #F1F5F9 !important;
+    color: #2563EB !important;
 }
 
 /* Sidebar Action Buttons (Clean White Border Profile) */
 section[data-testid="stSidebar"] button {
     background-color: #FFFFFF !important;
+    background: #FFFFFF !important;
     color: #334155 !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;
@@ -132,6 +181,14 @@ section[data-testid="stSidebar"] button:hover {
     background-color: #F1F5F9 !important;
     border-color: #94A3B8 !important;
     color: #0F172A !important;
+}
+
+/* Clean White Table / Dataframe Styling */
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    background-color: #FFFFFF !important;
+    border-radius: 10px !important;
+    border: 1px solid #E2E8F0 !important;
 }
 
 /* Page Header */
