@@ -249,6 +249,83 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div {
     background-color: #FFFFFF !important;
 }
 
+/* SaaS Table Card & Responsive Styling */
+.table-card {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+    margin-top: 14px !important;
+    margin-bottom: 20px !important;
+    width: 100% !important;
+}
+
+table.saas-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+    text-align: left !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+table.saas-table th {
+    background-color: #F8FAFC !important;
+    color: #475569 !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    padding: 14px 20px !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+}
+
+table.saas-table td {
+    padding: 14px 20px !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    color: #1E293B !important;
+    font-size: 0.90rem !important;
+    vertical-align: middle !important;
+}
+
+table.saas-table tr:last-child td {
+    border-bottom: none !important;
+}
+
+table.saas-table tbody tr {
+    transition: background-color 0.15s ease !important;
+}
+
+table.saas-table tbody tr:hover {
+    background-color: #F8FAFC !important;
+}
+
+.table-pill-success {
+    display: inline-block !important;
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    background-color: #DCFCE7 !important;
+    color: #15803D !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+}
+
+.table-pill-neutral {
+    display: inline-block !important;
+    padding: 3px 10px !important;
+    border-radius: 9999px !important;
+    background-color: #F1F5F9 !important;
+    color: #475569 !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+}
+
 .kpi-title {
     font-size: 0.82rem;
     font-weight: 500;
@@ -645,15 +722,44 @@ elif nav_selection == "4. Predictions":
     with p3:
         st.markdown(render_metric_card("4-Hour Forecast", "9.44 µS/cm RMSE", "↓ 80.3% Error Reduction", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-    pred_df = pd.DataFrame({
-        "Forecast Horizon": ["1.0 Hour (k=2)", "2.0 Hours (k=4)", "4.0 Hours (k=8)"],
-        "Persistence Baseline (RMSE)": ["13.75 µS/cm", "24.74 µS/cm", "47.91 µS/cm"],
-        "Gradient Boosting (RMSE)": ["3.74 µS/cm", "5.39 µS/cm", "9.44 µS/cm"],
-        "R² Score": ["0.9997", "0.9994", "0.9982"],
-        "Relative Error Reduction": ["72.8%", "78.2%", "80.3%"]
-    })
-    st.dataframe(pred_df, use_container_width=True, hide_index=True)
+    st.markdown("""
+    <div class="table-card">
+      <table class="saas-table">
+        <thead>
+          <tr>
+            <th style="width: 24%;">Forecast Horizon</th>
+            <th style="width: 24%;">Persistence Baseline (RMSE)</th>
+            <th style="width: 24%;">Gradient Boosting (Selected)</th>
+            <th style="width: 14%; text-align: center;">R² Score</th>
+            <th style="width: 14%; text-align: right;">Relative Reduction</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight: 600; color: #0F172A;">1.0 Hour (k=2)</td>
+            <td style="color: #64748B; font-weight: 500;">13.75 µS/cm</td>
+            <td style="color: #1D4ED8; font-weight: 600;">3.74 µS/cm</td>
+            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9997</td>
+            <td style="text-align: right;"><span class="table-pill-success">↓ 72.8%</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600; color: #0F172A;">2.0 Hours (k=4)</td>
+            <td style="color: #64748B; font-weight: 500;">24.74 µS/cm</td>
+            <td style="color: #1D4ED8; font-weight: 600;">5.39 µS/cm</td>
+            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9994</td>
+            <td style="text-align: right;"><span class="table-pill-success">↓ 78.2%</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight: 600; color: #0F172A;">4.0 Hours (k=8)</td>
+            <td style="color: #64748B; font-weight: 500;">47.91 µS/cm</td>
+            <td style="color: #1D4ED8; font-weight: 600;">9.44 µS/cm</td>
+            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9982</td>
+            <td style="text-align: right;"><span class="table-pill-success">↓ 80.3%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # --- PAGE 5: RISK ANALYSIS ---
@@ -748,18 +854,52 @@ elif nav_selection == "7. Simulation":
         active_policy = st.selectbox("Control Method", ["Baseline", "Risk-Aware", "Water-Use Optimization"])
 
     comp_df = compare_policies(curr_cfg)
-    st.dataframe(
-        comp_df[["policy", "total_makeup_m3", "net_basin_volume_change_m3", "true_water_saved_vs_baseline_m3", "max_ec_uScm", "total_cost_inr"]].rename(columns={
-            "policy": "Policy",
-            "total_makeup_m3": "Makeup (m³)",
-            "net_basin_volume_change_m3": "Net Basin ΔV (m³)",
-            "true_water_saved_vs_baseline_m3": "True Water Saved (m³)",
-            "max_ec_uScm": "Peak EC (µS/cm)",
-            "total_cost_inr": "Cost (₹)"
-        }),
-        use_container_width=True,
-        hide_index=True
-    )
+    rows_html = []
+    for _, row in comp_df.iterrows():
+        p_name = row["policy"]
+        is_rec = "Risk" in p_name or "Water" in p_name
+        p_style = "font-weight: 600; color: #1D4ED8;" if is_rec else "font-weight: 600; color: #0F172A;"
+        mup = f"{row['total_makeup_m3']:.1f} m³"
+        dv = f"{row['net_basin_volume_change_m3']:+.1f} m³"
+        saved_val = row["true_water_saved_vs_baseline_m3"]
+        if saved_val > 0.05:
+            saved_pill = f'<span class="table-pill-success">+{saved_val:.1f} m³</span>'
+        else:
+            saved_pill = f'<span class="table-pill-neutral">0.0 m³ (Baseline)</span>'
+        peak_ec = f"{row['max_ec_uScm']:.1f} µS/cm"
+        cost = f"₹{row['total_cost_inr']:,.0f}"
+        
+        rows_html.append(f"""
+        <tr>
+            <td style="{p_style}">{p_name}</td>
+            <td style="color: #334155; font-weight: 500;">{mup}</td>
+            <td style="color: #334155; font-weight: 500;">{dv}</td>
+            <td>{saved_pill}</td>
+            <td style="color: #334155; font-weight: 500;">{peak_ec}</td>
+            <td style="font-weight: 600; color: #0F172A; text-align: right;">{cost}</td>
+        </tr>
+        """)
+
+    table_html = f"""
+    <div class="table-card">
+      <table class="saas-table">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Control Policy</th>
+            <th style="width: 15%;">Total Makeup</th>
+            <th style="width: 15%;">Net Basin ΔV</th>
+            <th style="width: 18%;">True Water Saved</th>
+            <th style="width: 15%;">Peak EC</th>
+            <th style="width: 12%; text-align: right;">Total Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {"".join(rows_html)}
+        </tbody>
+      </table>
+    </div>
+    """
+    st.markdown(table_html, unsafe_allow_html=True)
 
 
 # --- PAGE 8: REPORTS ---
