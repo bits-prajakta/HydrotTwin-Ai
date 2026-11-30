@@ -722,44 +722,43 @@ elif nav_selection == "4. Predictions":
     with p3:
         st.markdown(render_metric_card("4-Hour Forecast", "9.44 µS/cm RMSE", "↓ 80.3% Error Reduction", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown("""
-    <div class="table-card">
-      <table class="saas-table">
-        <thead>
-          <tr>
-            <th style="width: 24%;">Forecast Horizon</th>
-            <th style="width: 24%;">Persistence Baseline (RMSE)</th>
-            <th style="width: 24%;">Gradient Boosting (Selected)</th>
-            <th style="width: 14%; text-align: center;">R² Score</th>
-            <th style="width: 14%; text-align: right;">Relative Reduction</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="font-weight: 600; color: #0F172A;">1.0 Hour (k=2)</td>
-            <td style="color: #64748B; font-weight: 500;">13.75 µS/cm</td>
-            <td style="color: #1D4ED8; font-weight: 600;">3.74 µS/cm</td>
-            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9997</td>
-            <td style="text-align: right;"><span class="table-pill-success">↓ 72.8%</span></td>
-          </tr>
-          <tr>
-            <td style="font-weight: 600; color: #0F172A;">2.0 Hours (k=4)</td>
-            <td style="color: #64748B; font-weight: 500;">24.74 µS/cm</td>
-            <td style="color: #1D4ED8; font-weight: 600;">5.39 µS/cm</td>
-            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9994</td>
-            <td style="text-align: right;"><span class="table-pill-success">↓ 78.2%</span></td>
-          </tr>
-          <tr>
-            <td style="font-weight: 600; color: #0F172A;">4.0 Hours (k=8)</td>
-            <td style="color: #64748B; font-weight: 500;">47.91 µS/cm</td>
-            <td style="color: #1D4ED8; font-weight: 600;">9.44 µS/cm</td>
-            <td style="text-align: center; color: #0F172A; font-weight: 500;">0.9982</td>
-            <td style="text-align: right;"><span class="table-pill-success">↓ 80.3%</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    """, unsafe_allow_html=True)
+    pred_table_html = """<div class="table-card">
+<table class="saas-table">
+<thead>
+<tr>
+<th style="width: 24%;">Forecast Horizon</th>
+<th style="width: 24%;">Persistence Baseline (RMSE)</th>
+<th style="width: 24%;">Gradient Boosting (Selected)</th>
+<th style="width: 14%; text-align: center;">R² Score</th>
+<th style="width: 14%; text-align: right;">Relative Reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="font-weight: 600; color: #0F172A;">1.0 Hour (k=2)</td>
+<td style="color: #64748B; font-weight: 500;">13.75 µS/cm</td>
+<td style="color: #1D4ED8; font-weight: 600;">3.74 µS/cm</td>
+<td style="text-align: center; color: #0F172A; font-weight: 500;">0.9997</td>
+<td style="text-align: right;"><span class="table-pill-success">↓ 72.8%</span></td>
+</tr>
+<tr>
+<td style="font-weight: 600; color: #0F172A;">2.0 Hours (k=4)</td>
+<td style="color: #64748B; font-weight: 500;">24.74 µS/cm</td>
+<td style="color: #1D4ED8; font-weight: 600;">5.39 µS/cm</td>
+<td style="text-align: center; color: #0F172A; font-weight: 500;">0.9994</td>
+<td style="text-align: right;"><span class="table-pill-success">↓ 78.2%</span></td>
+</tr>
+<tr>
+<td style="font-weight: 600; color: #0F172A;">4.0 Hours (k=8)</td>
+<td style="color: #64748B; font-weight: 500;">47.91 µS/cm</td>
+<td style="color: #1D4ED8; font-weight: 600;">9.44 µS/cm</td>
+<td style="text-align: center; color: #0F172A; font-weight: 500;">0.9982</td>
+<td style="text-align: right;"><span class="table-pill-success">↓ 80.3%</span></td>
+</tr>
+</tbody>
+</table>
+</div>"""
+    st.html(pred_table_html)
 
 
 # --- PAGE 5: RISK ANALYSIS ---
@@ -869,37 +868,10 @@ elif nav_selection == "7. Simulation":
         peak_ec = f"{row['max_ec_uScm']:.1f} µS/cm"
         cost = f"₹{row['total_cost_inr']:,.0f}"
         
-        rows_html.append(f"""
-        <tr>
-            <td style="{p_style}">{p_name}</td>
-            <td style="color: #334155; font-weight: 500;">{mup}</td>
-            <td style="color: #334155; font-weight: 500;">{dv}</td>
-            <td>{saved_pill}</td>
-            <td style="color: #334155; font-weight: 500;">{peak_ec}</td>
-            <td style="font-weight: 600; color: #0F172A; text-align: right;">{cost}</td>
-        </tr>
-        """)
+        rows_html.append(f"""<tr><td style="{p_style}">{p_name}</td><td style="color: #334155; font-weight: 500;">{mup}</td><td style="color: #334155; font-weight: 500;">{dv}</td><td>{saved_pill}</td><td style="color: #334155; font-weight: 500;">{peak_ec}</td><td style="font-weight: 600; color: #0F172A; text-align: right;">{cost}</td></tr>""")
 
-    table_html = f"""
-    <div class="table-card">
-      <table class="saas-table">
-        <thead>
-          <tr>
-            <th style="width: 25%;">Control Policy</th>
-            <th style="width: 15%;">Total Makeup</th>
-            <th style="width: 15%;">Net Basin ΔV</th>
-            <th style="width: 18%;">True Water Saved</th>
-            <th style="width: 15%;">Peak EC</th>
-            <th style="width: 12%; text-align: right;">Total Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          {"".join(rows_html)}
-        </tbody>
-      </table>
-    </div>
-    """
-    st.markdown(table_html, unsafe_allow_html=True)
+    table_html = f"""<div class="table-card"><table class="saas-table"><thead><tr><th style="width: 25%;">Control Policy</th><th style="width: 15%;">Total Makeup</th><th style="width: 15%;">Net Basin ΔV</th><th style="width: 18%;">True Water Saved</th><th style="width: 15%;">Peak EC</th><th style="width: 12%; text-align: right;">Total Cost</th></tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>"""
+    st.html(table_html)
 
 
 # --- PAGE 8: REPORTS ---
