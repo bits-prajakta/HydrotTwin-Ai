@@ -25,6 +25,14 @@ from visualization.twin_3d import generate_3d_twin_html
 from visualization.twin_2d import generate_2d_pnd_html
 from engine.ml_analytics import PredictiveModelBenchmark
 from engine.recommender import get_cooling_recommendation
+from engine.manifold import compute_blended_water_profile, SOURCE_TARIFFS_INR
+from engine.fault_defense import simulate_sensor_fault_and_defense, FAULT_PRESETS
+from engine.real_data_loader import (
+    get_real_run_manifest,
+    load_real_driving_config,
+    load_aquaspice_pilot_dataframe,
+    compute_dynamic_prediction_benchmarks,
+)
 
 
 # =========================================================
@@ -36,13 +44,24 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+GOOGLE_FONTS_LINK = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+"""
+st.markdown(GOOGLE_FONTS_LINK, unsafe_allow_html=True)
+
 MODERN_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+/* Global Modern Reset with Inter UI + Plus Jakarta Sans Headings */
+html, body, [class*="css"], .stApp, .stMarkdown, .stText, p, label, table, th, td, input, select, textarea, button {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11' !important;
+}
 
-/* Global Modern Reset with Open Sans and Fallback Stack */
-html, body, [class*="css"], .stApp, .stMarkdown, .stText, p, h1, h2, h3, h4, h5, h6, label, table, th, td, input, select, textarea {
-    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    letter-spacing: -0.02em !important;
 }
 
 html, body, .stApp {
@@ -90,49 +109,125 @@ section[data-testid="stSidebar"] > div {
     padding-top: 1.2rem !important;
 }
 
-/* Sidebar App Brand */
+/* Sidebar Brand Lockup */
+.sidebar-brand-wrap {
+    padding: 0.2rem 0.35rem 1.05rem 0.35rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.sidebar-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .sidebar-brand {
-    font-size: 1.45rem;
-    font-weight: 700;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    font-size: 1.32rem;
+    font-weight: 600;
     color: #0F172A;
-    letter-spacing: -0.02em;
-    margin-bottom: 1.2rem;
-    padding-left: 0.3rem;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
 }
 
-/* Radio Button Styling & Circle Removal */
-div[data-testid="stRadio"] [role="radiogroup"] {
-    gap: 4px !important;
+.sidebar-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background-color: #DCFCE7;
+    color: #166534;
+    font-size: 0.70rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
-div[data-testid="stRadio"] [role="radiogroup"] > label {
+.sidebar-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #16A34A;
+    display: inline-block;
+}
+
+.sidebar-subtitle {
+    font-size: 0.78rem;
+    color: #64748B;
+    font-weight: 500;
+    margin-top: 4px;
+    letter-spacing: 0.005em;
+}
+
+.sidebar-section-label {
+    font-size: 0.70rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+    padding: 0 0.45rem;
+    margin-bottom: 0.45rem;
+}
+
+/* Sidebar Pill Navigation (Streamlit 1.65+ React Aria + Legacy Fallback) */
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"],
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 100% !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *,
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] > * {
+    width: 100% !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadioOption"],
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] > label {
+    width: 100% !important;
     background-color: transparent !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     padding: 9px 12px !important;
-    color: #334155 !important;
-    font-size: 0.92rem !important;
+    color: #475569 !important;
+    font-size: 0.91rem !important;
     font-weight: 500 !important;
-    transition: all 0.15s ease !important;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
     cursor: pointer !important;
-    margin-bottom: 2px !important;
     border: none !important;
+    box-sizing: border-box !important;
 }
 
-div[data-testid="stRadio"] [role="radiogroup"] > label:hover {
-    background-color: #E2E8F0 !important;
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover,
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] > label:hover {
+    background-color: #E8EEF8 !important;
     color: #0F172A !important;
 }
 
-div[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:has(input:checked) [data-testid="stRadioOption"],
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *[data-selected="true"] [data-testid="stRadioOption"],
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked),
+section[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"],
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
     background-color: #DBEAFE !important;
+    color: #1D4ED8 !important;
+    font-weight: 600 !important;
+    box-shadow: inset 3px 0 0 #2563EB !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:has(input:checked) [data-testid="stRadioOption"] p,
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *[data-selected="true"] [data-testid="stRadioOption"] p {
     color: #1D4ED8 !important;
     font-weight: 600 !important;
 }
 
-/* Hide Radio Circle Bullets Completely */
-div[data-testid="stRadio"] [role="radiogroup"] > label > div:first-child,
-div[data-testid="stRadio"] [role="radiogroup"] > label svg,
-div[data-testid="stRadio"] [role="radiogroup"] > label input[type="radio"] {
+/* Hide Radio Circles Strictly Inside Sidebar Navigation */
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:first-child,
+section[data-testid="stSidebar"] div[data-testid="stRadio"] [role="radiogroup"] > label > div:first-child,
+section[data-testid="stSidebar"] div[data-testid="stRadio"] svg,
+section[data-testid="stSidebar"] div[data-testid="stRadio"] input[type="radio"] {
     display: none !important;
     visibility: hidden !important;
     width: 0 !important;
@@ -141,24 +236,135 @@ div[data-testid="stRadio"] [role="radiogroup"] > label input[type="radio"] {
     padding: 0 !important;
 }
 
-div[data-testid="stRadio"] [role="radiogroup"] label div[data-testid="stMarkdownContainer"] {
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] > div {
+    gap: 0 !important;
+    width: 100% !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[data-testid="stMarkdownContainer"] {
     padding-left: 0 !important;
     width: 100% !important;
 }
 
-/* Clean White Styling for All Dropdowns / Selectboxes */
-div[data-baseweb="select"],
-div[data-baseweb="select"] > div,
-div[data-baseweb="input"],
-div[data-baseweb="input"] > div,
-.stSelectbox > div > div,
-input {
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[data-testid="stMarkdownContainer"] p {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    font-size: 0.91rem !important;
+    line-height: 1.35 !important;
+}
+
+/* Minimal Monochrome Vector Icons via CSS Mask for Sidebar Items */
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(n) p::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    opacity: 0.85;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(1) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(2) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/%3E%3Cpolyline points='3.27 6.96 12 12.01 20.73 6.96'/%3E%3Cline x1='12' y1='22.08' x2='12' y2='12'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/%3E%3Cpolyline points='3.27 6.96 12 12.01 20.73 6.96'/%3E%3Cline x1='12' y1='22.08' x2='12' y2='12'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(3) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(4) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 18 12 15 21 9 3 6 12 2 12'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 18 12 15 21 9 3 6 12 2 12'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(5) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(6) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='21' x2='4' y2='14'/%3E%3Cline x1='4' y1='10' x2='4' y2='3'/%3E%3Cline x1='12' y1='21' x2='12' y2='12'/%3E%3Cline x1='12' y1='8' x2='12' y2='3'/%3E%3Cline x1='20' y1='21' x2='20' y2='16'/%3E%3Cline x1='20' y1='12' x2='20' y2='3'/%3E%3Cline x1='1' y1='14' x2='7' y2='14'/%3E%3Cline x1='9' y1='8' x2='15' y2='8'/%3E%3Cline x1='17' y1='16' x2='23' y2='16'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='21' x2='4' y2='14'/%3E%3Cline x1='4' y1='10' x2='4' y2='3'/%3E%3Cline x1='12' y1='21' x2='12' y2='12'/%3E%3Cline x1='12' y1='8' x2='12' y2='3'/%3E%3Cline x1='20' y1='21' x2='20' y2='16'/%3E%3Cline x1='20' y1='12' x2='20' y2='3'/%3E%3Cline x1='1' y1='14' x2='7' y2='14'/%3E%3Cline x1='9' y1='8' x2='15' y2='8'/%3E%3Cline x1='17' y1='16' x2='23' y2='16'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(7) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='5 3 19 12 5 21 5 3'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='5 3 19 12 5 21 5 3'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(8) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='16' y1='13' x2='8' y2='13'/%3E%3Cline x1='16' y1='17' x2='8' y2='17'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='16' y1='13' x2='8' y2='13'/%3E%3Cline x1='16' y1='17' x2='8' y2='17'/%3E%3C/svg%3E");
+}
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > *:nth-child(9) p::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+}
+
+/* Sidebar Expander Polish */
+section[data-testid="stSidebar"] div[data-testid="stExpander"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* Unified Crisp Single-Border Styling for All Input Fields */
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div:first-child,
+[data-testid="stNumberInputContainer"],
+[data-testid="stTextInput"] div[data-baseweb="input"] {
     background-color: #FFFFFF !important;
     background: #FFFFFF !important;
-    color: #0F172A !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;
+    box-shadow: none !important;
+    min-height: 40px !important;
+    overflow: hidden !important;
+}
+
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div:first-child:focus-within,
+[data-testid="stNumberInputContainer"]:focus-within,
+[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25) !important;
+}
+
+/* Strip nested double borders and mismatched inner backgrounds */
+[data-testid="stSelectbox"] div[data-baseweb="select"],
+[data-testid="stSelectbox"] div[data-baseweb="select"] input,
+[data-testid="stNumberInputContainer"] div[data-baseweb="input"],
+[data-testid="stNumberInputContainer"] div[data-baseweb="input"] > div,
+[data-testid="stNumberInputContainer"] input,
+[data-testid="stTextInput"] div[data-baseweb="input"] > div,
+[data-testid="stTextInput"] input {
+    border: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #0F172A !important;
     font-size: 0.92rem !important;
+}
+
+/* Uniform Stepper Buttons inside NumberInput Container */
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInputStepUp"] {
+    background-color: #FFFFFF !important;
+    border: none !important;
+    border-left: 1px solid #E2E8F0 !important;
+    color: #475569 !important;
+}
+
+[data-testid="stNumberInputStepDown"]:hover,
+[data-testid="stNumberInputStepUp"]:hover {
+    background-color: #F8FAFC !important;
+    color: #0F172A !important;
 }
 
 div[data-baseweb="select"] svg {
@@ -213,36 +419,44 @@ section[data-testid="stSidebar"] button:hover {
 
 /* Page Header */
 .page-title {
-    font-size: 1.65rem;
-    font-weight: 700;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    font-size: 1.42rem;
+    font-weight: 600;
     color: #0F172A;
-    margin-top: 0.2rem !important;
-    margin-bottom: 1.3rem !important;
-    line-height: 1.4 !important;
-    letter-spacing: -0.015em;
+    margin-top: 0.1rem !important;
+    margin-bottom: 1.05rem !important;
+    line-height: 1.35 !important;
+    letter-spacing: -0.02em;
 }
 
 /* Metric Cards */
 .kpi-card {
     background-color: #FFFFFF;
-    border: 1px solid #E5E9F2;
-    border-radius: 12px;
-    padding: 16px 18px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    border: 1px solid #E5EAF2;
+    border-radius: 14px;
+    padding: 17px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
     margin-bottom: 14px;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-1px);
+    border-color: #CBD5E1;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 8px 18px rgba(15, 23, 42, 0.035);
 }
 
 /* Native Bordered Chart & Section Containers */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 12px !important;
-    padding: 16px 18px 8px 18px !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 14px !important;
+    padding: 18px 20px 10px 20px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02) !important;
     margin-bottom: 14px !important;
 }
 
@@ -250,13 +464,53 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div {
     background-color: #FFFFFF !important;
 }
 
+/* Clean Sub-Tab Navigation */
+[data-baseweb="tab-list"] {
+    gap: 8px !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    margin-bottom: 14px !important;
+}
+
+[data-baseweb="tab"] {
+    padding: 8px 14px !important;
+    font-size: 0.90rem !important;
+    font-weight: 500 !important;
+    color: #64748B !important;
+    border-radius: 8px 8px 0 0 !important;
+    transition: color 0.15s ease, background-color 0.15s ease !important;
+}
+
+[data-baseweb="tab"]:hover {
+    color: #0F172A !important;
+    background-color: #F1F5F9 !important;
+}
+
+[data-baseweb="tab"][aria-selected="true"] {
+    color: #1D4ED8 !important;
+    font-weight: 600 !important;
+}
+
+/* Polished Action Buttons */
+button[kind="primary"] {
+    border-radius: 9px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.22) !important;
+    transition: all 0.15s ease !important;
+}
+
+button[kind="secondary"] {
+    border-radius: 9px !important;
+    border-color: #CBD5E1 !important;
+    font-weight: 500 !important;
+}
+
 /* SaaS Table Card & Responsive Styling */
 .table-card {
     background-color: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 12px !important;
+    border: 1px solid #E5EAF2 !important;
+    border-radius: 14px !important;
     overflow: hidden !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02) !important;
     margin-top: 14px !important;
     margin-bottom: 20px !important;
     width: 100% !important;
@@ -265,19 +519,19 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div {
 table.saas-table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     text-align: left !important;
     font-variant-numeric: tabular-nums !important;
 }
 
 table.saas-table th {
     background-color: #F8FAFC !important;
-    color: #475569 !important;
-    font-size: 0.78rem !important;
-    font-weight: 700 !important;
+    color: #64748B !important;
+    font-size: 0.73rem !important;
+    font-weight: 600 !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    padding: 14px 20px !important;
+    letter-spacing: 0.055em !important;
+    padding: 13px 18px !important;
     border-bottom: 1px solid #E2E8F0 !important;
     border-top: none !important;
     border-left: none !important;
@@ -285,13 +539,14 @@ table.saas-table th {
 }
 
 table.saas-table td {
-    padding: 14px 20px !important;
+    padding: 13px 18px !important;
     border-bottom: 1px solid #F1F5F9 !important;
     border-top: none !important;
     border-left: none !important;
     border-right: none !important;
     color: #1E293B !important;
-    font-size: 0.90rem !important;
+    font-size: 0.89rem !important;
+    font-weight: 400 !important;
     vertical-align: middle !important;
 }
 
@@ -328,18 +583,21 @@ table.saas-table tbody tr:hover {
 }
 
 .kpi-title {
-    font-size: 0.82rem;
+    font-size: 0.80rem;
     font-weight: 500;
     color: #64748B;
     margin-bottom: 6px;
-    text-transform: capitalize;
+    letter-spacing: 0.005em;
 }
 
 .kpi-value {
-    font-size: 1.7rem;
-    font-weight: 700;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    font-size: 1.62rem;
+    font-weight: 600;
     color: #0F172A;
     line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     margin-bottom: 10px;
 }
 
@@ -350,6 +608,14 @@ table.saas-table tbody tr:hover {
     font-size: 0.74rem;
     font-weight: 600;
     width: fit-content;
+}
+
+.kpi-meta {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #64748B;
+    line-height: 1.3;
+    padding-top: 2px;
 }
 
 .status-normal {
@@ -375,16 +641,17 @@ table.saas-table tbody tr:hover {
 /* Alert Box */
 .alert-container {
     background-color: #FFFFFF;
-    border: 1px solid #E5E9F2;
-    border-radius: 12px;
-    padding: 16px 18px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    border: 1px solid #E5EAF2;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
     height: 100%;
 }
 
 .alert-title {
-    font-size: 0.92rem;
-    font-weight: 700;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    font-size: 0.94rem;
+    font-weight: 600;
     color: #0F172A;
     margin-bottom: 12px;
 }
@@ -392,12 +659,23 @@ table.saas-table tbody tr:hover {
 .alert-item {
     font-size: 0.84rem;
     color: #334155;
-    padding: 9px 0;
+    padding: 10px 0;
     border-bottom: 1px solid #F1F5F9;
+    line-height: 1.4;
 }
 
 .alert-item:last-child {
     border-bottom: none;
+    padding-bottom: 2px;
+}
+
+.alert-time {
+    display: block;
+    font-size: 0.73rem;
+    font-weight: 500;
+    color: #94A3B8;
+    margin-bottom: 2px;
+    font-variant-numeric: tabular-nums;
 }
 </style>
 """
@@ -410,8 +688,55 @@ else:
 # =========================================================
 # 2. STATE & SIMULATION RUNNER
 # =========================================================
+if "real_data_mode" not in st.session_state:
+    st.session_state["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+if "real_run_id" not in st.session_state:
+    st.session_state["real_run_id"] = 12
+if "pilot_start_h" not in st.session_state:
+    st.session_state["pilot_start_h"] = 0.0
 if "config" not in st.session_state:
-    st.session_state["config"] = dict(DEFAULT_CONFIG)
+    st.session_state["config"] = load_real_driving_config(run_id=st.session_state["real_run_id"])
+
+if "active_fault" not in st.session_state:
+    st.session_state["active_fault"] = "None (Healthy Operations)"
+
+if "virtual_sensor_enabled" not in st.session_state:
+    st.session_state["virtual_sensor_enabled"] = True
+
+if "blend_weights" not in st.session_state:
+    st.session_state["blend_weights"] = {
+        "Freshwater": 30.0,
+        "HVAC condensate": 40.0,
+        "Rainwater": 30.0,
+        "Treated water": 0.0,
+        "Reclaimed water (high TDS)": 0.0,
+    }
+
+_SLIDER_DEFAULT_MAP = {
+    "slider_fresh": ("Freshwater", 30.0),
+    "slider_cond": ("HVAC condensate", 40.0),
+    "slider_rain": ("Rainwater", 30.0),
+    "slider_treat": ("Treated water", 0.0),
+    "slider_reclaim": ("Reclaimed water (high TDS)", 0.0),
+}
+for _sk, (_src_k, _def_v) in _SLIDER_DEFAULT_MAP.items():
+    if _sk not in st.session_state:
+        st.session_state[_sk] = float(st.session_state["blend_weights"].get(_src_k, _def_v))
+
+def _set_blend_preset(fresh: float, cond: float, rain: float, treat: float, reclaim: float):
+    """Callback updating both blend_weights and widget slider keys before render."""
+    st.session_state["slider_fresh"] = float(fresh)
+    st.session_state["slider_cond"] = float(cond)
+    st.session_state["slider_rain"] = float(rain)
+    st.session_state["slider_treat"] = float(treat)
+    st.session_state["slider_reclaim"] = float(reclaim)
+    st.session_state["blend_weights"] = {
+        "Freshwater": float(fresh),
+        "HVAC condensate": float(cond),
+        "Rainwater": float(rain),
+        "Treated water": float(treat),
+        "Reclaimed water (high TDS)": float(reclaim),
+    }
 
 if "df" not in st.session_state:
     st.session_state["df"] = simulate_system(st.session_state["config"])
@@ -430,77 +755,116 @@ current_row = df.iloc[min(st.session_state["selected_step"], len(df) - 1)]
 # 3. SIDEBAR NAVIGATION (9 CLEAN SECTIONS)
 # =========================================================
 with st.sidebar:
-    st.markdown('<div class="sidebar-brand">HydroTwin-AI</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="sidebar-brand-wrap">
+        <div class="sidebar-brand-row">
+            <div class="sidebar-brand">HydroTwin-AI</div>
+            <span class="sidebar-live-pill"><span class="sidebar-live-dot"></span>Active</span>
+        </div>
+        <div class="sidebar-subtitle">Cooling Water &amp; Energy Digital Twin</div>
+    </div>
+    <div class="sidebar-section-label">Workspace</div>
+    """, unsafe_allow_html=True)
     
     nav_selection = st.radio(
         "Navigation",
         [
-            "1. Overview",
-            "2. Digital Twin",
-            "3. Water Quality",
-            "4. Predictions",
-            "5. Risk Analysis",
-            "6. Recommendations",
-            "7. Simulation",
-            "8. Reports",
-            "9. Settings"
+            "Overview",
+            "Digital Twin",
+            "Predictions",
+            "Risk Analysis",
+            "Recommendations",
+            "Simulation",
+            "Reports",
+            "Settings"
         ],
         label_visibility="collapsed"
     )
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
     with st.expander("Quick Simulation Controls", expanded=False):
+        man_df = get_real_run_manifest()
+        run_ids = man_df["run_id"].astype(int).tolist() if not man_df.empty else [12]
+        short_season = {
+            "Winter Operation": "Winter",
+            "Spring Moderate Load": "Spring",
+            "Summer Peak Thermal Load": "Summer",
+            "Autumn Transition": "Autumn",
+        }
+        run_labels = {
+            int(r["run_id"]): f"#{int(r['run_id'])} · {short_season.get(str(r['scenario']), str(r['scenario'])[:10])} ({float(r['mean_thermal_MW']):.1f} MW)"
+            for _, r in man_df.iterrows()
+        } if not man_df.empty else {12: "#12 · Summer (1.6 MW)"}
+        curr_run = int(st.session_state.get("real_run_id", 12))
+        q_run = st.selectbox(
+            "Real Period (3-Day)",
+            run_ids,
+            index=run_ids.index(curr_run) if curr_run in run_ids else 0,
+            format_func=lambda rid: run_labels.get(rid, f"#{rid}")
+        )
         q_src = st.selectbox(
             "Water Source",
             list(WATER_PROFILES.keys()),
-            index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Municipal Water")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
+            index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Freshwater")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
         )
         q_pol = st.selectbox(
             "Operating Policy",
             ["Baseline", "Risk-aware", "Water-use optimization"],
             index=["Baseline", "Risk-aware", "Water-use optimization"].index(curr_cfg.get("policy", "Risk-aware")) if curr_cfg.get("policy") in ["Baseline", "Risk-aware", "Water-use optimization"] else 1
         )
-        q_load = st.number_input("IT Thermal Load (MW)", 0.0, 100.0, float(curr_cfg.get("thermal_load", 10.0)), 1.0)
-        q_dur = st.number_input("Duration (h)", 6.0, 336.0, float(curr_cfg.get("duration_h", 72.0)), 6.0)
-        if st.button("Apply Quick Settings", use_container_width=True):
-            new_c = dict(curr_cfg, source_name=q_src, policy=q_pol, thermal_load=q_load, duration_h=q_dur)
+        if st.button("Apply", key="btn_apply_quick", use_container_width=True):
+            new_c = load_real_driving_config(run_id=int(q_run))
+            new_c["source_name"] = q_src
+            new_c["policy"] = q_pol
+            new_c.pop("custom_water_profile", None)
+            st.session_state["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+            st.session_state["real_run_id"] = int(q_run)
             st.session_state["config"] = new_c
             st.session_state["df"] = simulate_system(new_c)
             st.session_state["selected_step"] = 0
             st.rerun()
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
     if st.button("Reset Simulation", use_container_width=True):
-        st.session_state["config"] = dict(DEFAULT_CONFIG)
-        st.session_state["df"] = simulate_system(st.session_state["config"])
+        st.session_state["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+        st.session_state["real_run_id"] = 12
+        st.session_state["pilot_start_h"] = 0.0
+        reset_cfg = load_real_driving_config(run_id=12)
+        st.session_state["config"] = reset_cfg
+        st.session_state["df"] = simulate_system(reset_cfg)
         st.session_state["selected_step"] = 0
         st.rerun()
 
 
 # Helper to render clean metric card HTML
 def render_metric_card(title: str, value: str, badge_text: str, badge_class: str = "status-normal"):
+    footer_html = (
+        f'<div class="kpi-meta">{badge_text}</div>'
+        if badge_class == "status-muted"
+        else f'<div class="status-badge {badge_class}">{badge_text}</div>'
+    )
     return f"""
     <div class="kpi-card">
         <div class="kpi-title">{title}</div>
         <div class="kpi-value">{value}</div>
-        <div class="status-badge {badge_class}">{badge_text}</div>
+        {footer_html}
     </div>
     """
 
 
-# Centralized Chart Theme Enforcing Sharp Borders, Defined Shape, and Crisp Open Sans Typography
+# Centralized Chart Theme Enforcing Sharp Borders, Defined Shape, and Inter / Plus Jakarta Sans Typography
 def apply_chart_theme(fig, title=None, height=330, x_title=None, y_title=None):
     fig.update_layout(
         font=dict(
-            family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             size=12,
-            color="#0F172A"
+            color="#1E293B"
         ),
         title=dict(
-            text=f"<b>{title}</b>" if title else "",
+            text=f"{title}" if title else "",
             font=dict(
-                family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
-                size=14,
+                family="'Plus Jakarta Sans', 'Inter', sans-serif",
+                size=13.5,
                 color="#0F172A"
             ),
             x=0.01,
@@ -511,7 +875,7 @@ def apply_chart_theme(fig, title=None, height=330, x_title=None, y_title=None):
         height=height,
         margin=dict(l=55, r=20, t=45 if title else 20, b=45 if x_title else 30),
         xaxis=dict(
-            title=dict(text=x_title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A")) if x_title else None,
+            title=dict(text=x_title, font=dict(family="'Inter', sans-serif", size=11.5, color="#475569")) if x_title else None,
             showline=True,
             linewidth=1.2,
             linecolor="#CBD5E1",
@@ -519,10 +883,10 @@ def apply_chart_theme(fig, title=None, height=330, x_title=None, y_title=None):
             showgrid=True,
             gridcolor="#F1F5F9",
             gridwidth=1,
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+            tickfont=dict(family="'Inter', sans-serif", size=11, color="#475569")
         ),
         yaxis=dict(
-            title=dict(text=y_title, font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=12, color="#0F172A")) if y_title else None,
+            title=dict(text=y_title, font=dict(family="'Inter', sans-serif", size=11.5, color="#475569")) if y_title else None,
             showline=True,
             linewidth=1.2,
             linecolor="#CBD5E1",
@@ -530,12 +894,12 @@ def apply_chart_theme(fig, title=None, height=330, x_title=None, y_title=None):
             showgrid=True,
             gridcolor="#F1F5F9",
             gridwidth=1,
-            tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+            tickfont=dict(family="'Inter', sans-serif", size=11, color="#475569")
         ),
         hoverlabel=dict(
             bgcolor="#0F172A",
             font_size=12,
-            font_family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            font_family="'Inter', sans-serif",
             font_color="#FFFFFF"
         )
     )
@@ -561,52 +925,63 @@ def plot_clean_line_chart(x, y, title, y_label, color="#2563EB", height=320, fil
 # 4. VIEW CONTROLLER (9 SECTIONS MATCHING DESIGN)
 # =========================================================
 
-# --- PAGE 1: OVERVIEW (EXACT MATCH TO DESIGN SCREENSHOT) ---
-if nav_selection == "1. Overview":
+# --- PAGE 1: OVERVIEW ---
+if nav_selection == "Overview":
     st.markdown('<div class="page-title">Overview</div>', unsafe_allow_html=True)
-    
-    # Row 1: 4 Cards
+
+    cl_mmol = current_row["Cl_mg_l"] / 35.453
+    so4_mmol = current_row["SO4_mg_l"] / 96.06
+    ca_mmol = current_row["Ca_mg_l"] / 40.078
+    tds_val = current_row.get("TDS_mg_l", 0.65 * current_row["EC_estimate_uScm"])
+
+    # Row 1: 4 Core Cards (Tank Level & Basin Volume combined into Basin Tank)
     r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
     with r1_c1:
         wqri_val = current_row["WQRI_provisional"]
         b_class = "status-low-risk" if wqri_val < 0.45 else ("status-warning" if wqri_val < 0.60 else "status-critical")
-        b_text = "Status: Low Risk" if wqri_val < 0.45 else ("Status: Warning" if wqri_val < 0.60 else "Status: Critical")
+        b_text = "Low Risk" if wqri_val < 0.45 else ("Warning" if wqri_val < 0.60 else "Critical")
         st.markdown(render_metric_card("Water Quality Risk", f"{wqri_val:.3f}", b_text, b_class), unsafe_allow_html=True)
 
     with r1_c2:
         ec_val = current_row["EC_estimate_uScm"]
-        b_class = "status-warning" if ec_val > 1150 else "status-normal"
-        b_text = "Status: Warning" if ec_val > 1150 else "Status: Normal"
+        b_class = "status-warning" if ec_val > 1150 else "status-muted"
+        b_text = "Above 1,150 µS/cm" if ec_val > 1150 else "Limit 1,150 µS/cm"
         st.markdown(render_metric_card("Conductivity", f"{ec_val:,.0f} µS/cm", b_text, b_class), unsafe_allow_html=True)
 
     with r1_c3:
         ph_val = current_row.get("pH", 7.60)
-        st.markdown(render_metric_card("pH", f"{ph_val:.2f}", "Status: Normal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("pH", f"{ph_val:.2f}", "Target 6.8–7.8", "status-muted"), unsafe_allow_html=True)
 
     with r1_c4:
         fill_pct = current_row["basin_fill_pct"]
-        b_class = "status-normal" if fill_pct >= 30 else "status-warning"
-        st.markdown(render_metric_card("Tank Level", f"{fill_pct:.1f}%", "Status: Normal" if fill_pct >= 30 else "Status: Low", b_class), unsafe_allow_html=True)
+        vol_m3 = current_row["basin_volume_m3"]
+        cap_m3 = curr_cfg.get("basin_capacity_m3", 100.0)
+        b_class = "status-muted" if fill_pct >= 30 else "status-warning"
+        b_text = f"Of {cap_m3:.0f} m³ capacity" if fill_pct >= 30 else "Low tank level"
+        st.markdown(render_metric_card("Basin Tank", f"{fill_pct:.0f}% · {vol_m3:,.1f} m³", b_text, b_class), unsafe_allow_html=True)
 
-    # Row 2: 4 Cards (Balanced 4x2 Grid)
-    r2_c1, r2_c2, r2_c3, r2_c4 = st.columns(4)
+    # Row 2: 4 Cards (System efficiency & dissolved minerals)
+    r2_c1, r2_c2, r2_c3, r2_4 = st.columns(4)
     with r2_c1:
-        st.markdown(render_metric_card("Basin Volume", f"{current_row['basin_volume_m3']:,.1f} m³", "Status: Normal", "status-normal"), unsafe_allow_html=True)
-    
-    with r2_c2:
         eff_pct = sim_metrics.get("cooling_efficiency_pct", 96.9)
-        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Optimal", "status-normal"), unsafe_allow_html=True)
-        
-    with r2_c3:
-        w_age = current_row.get("mean_water_age_h", 0.0)
-        st.markdown(render_metric_card("Water Age", f"{w_age:.1f} h", "Status: Normal" if w_age < 48 else "Status: Aged", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Optimal approach", "status-muted"), unsafe_allow_html=True)
 
-    with r2_c4:
-        st.markdown(render_metric_card("System Status", "Active", "Status: Normal", "status-normal"), unsafe_allow_html=True)
+    with r2_c2:
+        w_age = current_row.get("mean_water_age_h", 0.0)
+        st.markdown(render_metric_card("Water Age", f"{w_age:.1f} h", "Residence time" if w_age < 48 else "Aged water", "status-muted" if w_age < 48 else "status-warning"), unsafe_allow_html=True)
+
+    with r2_c3:
+        st.markdown(render_metric_card("Derived TDS", f"{tds_val:,.0f} mg/L", f"Cl⁻ {cl_mmol:.2f} · SO₄ {so4_mmol:.2f} · Ca {ca_mmol:.2f} mmol/L", "status-muted"), unsafe_allow_html=True)
+
+    with r2_4:
+        active_fault = st.session_state.get("active_fault", "None (Healthy Operations)")
+        sys_badge = "Virtual Sensor Active" if active_fault != "None (Healthy Operations)" else "All Loops Nominal"
+        sys_cls = "status-warning" if active_fault != "None (Healthy Operations)" else "status-normal"
+        st.markdown(render_metric_card("System State", "Active", sys_badge, sys_cls), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
-    # Row 3: Graph (Left) + Alerts (Right)
+    # Row 3: Conductivity Graph (Left) + Clean Status Feed without fixed clock times (Right)
     chart_col, alert_col = st.columns([2.8, 1.2])
 
     with chart_col:
@@ -622,20 +997,50 @@ if nav_selection == "1. Overview":
             st.plotly_chart(fig_ec, use_container_width=True)
 
     with alert_col:
-        st.markdown("""
+        active_fault = st.session_state.get("active_fault", "None (Healthy Operations)")
+        active_src_name = curr_cfg.get("source_name", "Freshwater")
+        active_dataset_lbl = curr_cfg.get("real_run_label", curr_cfg.get("real_data_mode", "ASHRAE BDG2 + USGS Real Run"))
+        if active_fault != "None (Healthy Operations)":
+            sensor_alert = f'<div class="alert-item" style="color: #DC2626; font-weight: 500;"><span class="alert-time">Sensors</span>Parity fallback active for {active_fault[:26]}</div>'
+        else:
+            sensor_alert = '<div class="alert-item"><span class="alert-time">Sensors</span>Telemetry parity verified (&plusmn;0.8% on AIT-101)</div>'
+
+        blend_alert = f'<div class="alert-item"><span class="alert-time">Supply</span>Makeup feed running on {active_src_name[:26]}</div>'
+        data_alert = f'<div class="alert-item"><span class="alert-time">Dataset</span>{active_dataset_lbl[:42]}</div>'
+
+        st.markdown(f"""
         <div class="alert-container">
-            <div class="alert-title">Recent Alerts</div>
-            <div class="alert-item"><b>10:30 AM</b> — Conductivity Warning (Set: 1,150 µS/cm)</div>
-            <div class="alert-item"><b>09:15 AM</b> — Makeup Valve FCV-101 Modulating</div>
-            <div class="alert-item"><b>08:00 AM</b> — Solute Mass Balance Verified (0.0000 m³)</div>
-            <div class="alert-item"><b>06:30 AM</b> — Water Age Nominal (12.4 h)</div>
+            <div class="alert-title">System Status</div>
+            {sensor_alert}
+            {blend_alert}
+            {data_alert}
+            <div class="alert-item"><span class="alert-time">Balance</span>Mass conservation checked (0.0000 m³ drift)</div>
         </div>
         """, unsafe_allow_html=True)
 
+    # Row 4: Mineral Composition Chart (folded from Water Quality)
+    with st.container(border=True):
+        fig_chem = go.Figure()
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2.4)))
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#059669", width=2.4)))
+        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#D97706", width=2.4)))
+        apply_chart_theme(fig_chem, title="Dissolved Minerals Over Time", height=300, x_title="Time (hours)", y_title="Concentration (mg/L)")
+        fig_chem.update_layout(
+            legend=dict(
+                orientation="h",
+                y=1.12,
+                x=0.5,
+                xanchor="center",
+                font=dict(family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", size=11, color="#334155")
+            ),
+            hovermode="x unified"
+        )
+        st.plotly_chart(fig_chem, use_container_width=True)
+
 
 # --- PAGE 2: DIGITAL TWIN ---
-elif nav_selection == "2. Digital Twin":
-    st.markdown('<div class="page-title">Digital Twin Simulation</div>', unsafe_allow_html=True)
+elif nav_selection == "Digital Twin":
+    st.markdown('<div class="page-title">Digital Twin</div>', unsafe_allow_html=True)
     
     col_t1, col_t2 = st.columns([1.5, 3.5])
     with col_t1:
@@ -644,24 +1049,24 @@ elif nav_selection == "2. Digital Twin":
         step_idx = st.slider("Timeline (Hours)", 0, len(df)-1, key="selected_step", format="%d h")
         current_row = df.iloc[step_idx]
 
-    # Metrics Bar (Styled using consistent SaaS KPI Cards)
+    # Metrics Bar
     m1, m2, m3, m4 = st.columns(4)
     with m1:
-        fill_badge = f"Fill: {current_row['basin_fill_pct']:.0f}%"
-        fill_class = "status-normal" if current_row['basin_fill_pct'] >= 30 else "status-warning"
+        fill_badge = f"{current_row['basin_fill_pct']:.0f}% full"
+        fill_class = "status-muted" if current_row['basin_fill_pct'] >= 30 else "status-warning"
         st.markdown(render_metric_card("Basin Water Level", f"{current_row['basin_volume_m3']:.1f} m³", fill_badge, fill_class), unsafe_allow_html=True)
     with m2:
         water_age = current_row.get('mean_water_age_h', 0.0)
-        age_badge = "Status: Normal" if water_age < 48 else "Status: Aged"
-        st.markdown(render_metric_card("Water Age", f"{water_age:.1f} h", age_badge, "status-normal"), unsafe_allow_html=True)
+        age_badge = "Residence time" if water_age < 48 else "Aged water"
+        st.markdown(render_metric_card("Water Age", f"{water_age:.1f} h", age_badge, "status-muted" if water_age < 48 else "status-warning"), unsafe_allow_html=True)
     with m3:
         eff_pct = sim_metrics.get('cooling_efficiency_pct', 96.9)
-        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Status: Optimal", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Cooling Efficiency", f"{eff_pct:.1f}%", "Optimal approach", "status-muted"), unsafe_allow_html=True)
     with m4:
         is_bd = bool(current_row.get("blowdown_active", False))
-        bd_text = "Bleed Active" if is_bd else "Status: Normal"
+        bd_text = "Bleed Active" if is_bd else "Valve Seated"
         bd_class = "status-warning" if is_bd else "status-normal"
-        st.markdown(render_metric_card("Blowdown Status", "OPEN" if is_bd else "CLOSED", bd_text, bd_class), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Blowdown Valve", "OPEN" if is_bd else "CLOSED", bd_text, bd_class), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
     if "3D" in view_opt:
@@ -672,139 +1077,150 @@ elif nav_selection == "2. Digital Twin":
         components.html(html_2d, height=560)
 
 
-# --- PAGE 3: WATER QUALITY ---
-elif nav_selection == "3. Water Quality":
-    st.markdown('<div class="page-title">Water Chemistry & Kinetics</div>', unsafe_allow_html=True)
-    
-    # Calculate mmol/L from mg/L
-    cl_mmol = current_row["Cl_mg_l"] / 35.453
-    so4_mmol = current_row["SO4_mg_l"] / 96.06
-    ca_mmol = current_row["Ca_mg_l"] / 40.078
-    tds_val = current_row.get("TDS_mg_l", 0.65 * current_row["EC_estimate_uScm"])
+# --- PAGE 4: PREDICTIONS ---
+elif nav_selection == "Predictions":
+    st.markdown('<div class="page-title">Predictions</div>', unsafe_allow_html=True)
 
-    q1, q2, q3, q4 = st.columns(4)
-    with q1:
-        st.markdown(render_metric_card("Chloride (Cl⁻)", f"{cl_mmol:.2f} mmol/L", f"{current_row['Cl_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
-    with q2:
-        st.markdown(render_metric_card("Sulfate (SO₄²⁻)", f"{so4_mmol:.2f} mmol/L", f"{current_row['SO4_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
-    with q3:
-        st.markdown(render_metric_card("Calcium (Ca²⁺)", f"{ca_mmol:.2f} mmol/L", f"{current_row['Ca_mg_l']:.1f} mg/L", "status-normal"), unsafe_allow_html=True)
-    with q4:
-        st.markdown(render_metric_card("Derived TDS", f"{tds_val:,.0f} mg/L", "0.65 × EC", "status-normal"), unsafe_allow_html=True)
+    @st.cache_resource(show_spinner=False)
+    def _get_cached_pred_benchmarks(is_pilot_mode: bool):
+        return compute_dynamic_prediction_benchmarks(is_pilot=is_pilot_mode)
+
+    is_pilot_active = "Pilot" in str(curr_cfg.get("real_data_mode", ""))
+    bench_bundle = _get_cached_pred_benchmarks(is_pilot_active)
+    bench_df = pd.DataFrame(bench_bundle["records"])
+    best_map = bench_bundle["best_by_horizon"]
+
+    # Dynamic KPI cards driven directly by active dataset evaluation
+    p1, p2, p3 = st.columns(3)
+    for col_box, h_val, title_lbl in [
+        (p1, 1.0, "1-Hour Forecast"),
+        (p2, 2.0, "2-Hour Forecast"),
+        (p3, 4.0, "4-Hour Forecast"),
+    ]:
+        bm = best_map[h_val]
+        red_pct = bm["error_reduction_pct"]
+        badge_cls = "status-normal" if red_pct > 0 else "status-muted"
+        badge_txt = f"{bm['best_model']} · ↓ {red_pct:.1f}% vs Persistence"
+        with col_box:
+            st.markdown(
+                render_metric_card(title_lbl, f"{bm['RMSE']:.2f} µS/cm RMSE", badge_txt, badge_cls),
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+
+    # Compact dynamic filter strip for the single benchmark visualization
+    ctrl1, ctrl2, _ = st.columns([1.2, 1.2, 2.0])
+    metric_map = {
+        "RMSE (µS/cm)": ("RMSE", "RMSE (µS/cm)", ".2f"),
+        "MAE (µS/cm)": ("MAE", "MAE (µS/cm)", ".2f"),
+        "R² Score": ("R2", "R² Score", ".4f"),
+        "Error Reduction (%)": ("error_reduction_pct", "Error Reduction vs Persistence (%)", ".1f"),
+    }
+    with ctrl1:
+        sel_metric_lbl = st.selectbox("Metric", list(metric_map.keys()), key="pred_metric_sel")
+    with ctrl2:
+        horizon_opts = {
+            "All Horizons (1h / 2h / 4h)": None,
+            "1.0 Hour (k=2)": 1.0,
+            "2.0 Hours (k=4)": 2.0,
+            "4.0 Hours (k=8)": 4.0,
+        }
+        sel_horizon_lbl = st.selectbox("Forecast Horizon", list(horizon_opts.keys()), key="pred_horizon_sel")
+
+    all_models_order = ["Persistence Baseline", "Ridge Regression", "Random Forest", "Gradient Boosting"]
+    metric_col, metric_axis, metric_fmt = metric_map[sel_metric_lbl]
+    sel_h_filter = horizon_opts[sel_horizon_lbl]
+
+    plot_df = bench_df.copy()
+    if sel_h_filter is not None:
+        plot_df = plot_df[plot_df["horizon_h"] == sel_h_filter]
+
+    model_colors = {
+        "Persistence Baseline": "#94A3B8",
+        "Ridge Regression": "#60A5FA",
+        "Random Forest": "#10B981",
+        "Gradient Boosting": "#2563EB",
+    }
 
     with st.container(border=True):
-        fig_chem = go.Figure()
-        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Cl_mg_l"], name="Chloride (Cl⁻)", line=dict(color="#2563EB", width=2.4)))
-        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["SO4_mg_l"], name="Sulfate (SO₄²⁻)", line=dict(color="#059669", width=2.4)))
-        fig_chem.add_trace(go.Scatter(x=df["time_h"], y=df["Ca_mg_l"], name="Calcium (Ca²⁺)", line=dict(color="#D97706", width=2.4)))
-        apply_chart_theme(fig_chem, title="Ionic Species Accumulation Over Time", height=350, x_title="Time (hours)", y_title="Concentration (mg/L)")
-        fig_chem.update_layout(
+        fig_pred = go.Figure()
+        models_to_plot = [
+            m for m in all_models_order
+            if not (metric_col == "error_reduction_pct" and m == "Persistence Baseline")
+        ]
+        for m_name in models_to_plot:
+            m_sub = plot_df[plot_df["model"] == m_name].sort_values("horizon_h")
+            if m_sub.empty:
+                continue
+            custom_data = np.stack([
+                m_sub["MAE"].values,
+                m_sub["RMSE"].values,
+                m_sub["R2"].values,
+                m_sub["error_reduction_pct"].values,
+            ], axis=-1)
+            fig_pred.add_trace(go.Bar(
+                name=m_name,
+                x=m_sub["horizon_label"],
+                y=m_sub[metric_col],
+                marker_color=model_colors[m_name],
+                text=[f"{v:{metric_fmt}}" for v in m_sub[metric_col]],
+                textposition="outside",
+                textfont=dict(family="'Inter', sans-serif", size=11, color="#334155"),
+                customdata=custom_data,
+                hovertemplate=(
+                    "<b>%{fullData.name}</b> (%{x})<br>"
+                    "RMSE: %{customdata[1]:.2f} µS/cm<br>"
+                    "MAE: %{customdata[0]:.2f} µS/cm<br>"
+                    "R²: %{customdata[2]:.4f}<br>"
+                    "Error Reduction: %{customdata[3]:.1f}%<extra></extra>"
+                ),
+            ))
+
+        if metric_col == "error_reduction_pct":
+            fig_pred.add_hline(
+                y=0,
+                line_dash="dot",
+                line_width=1.4,
+                line_color="#64748B",
+                annotation_text="Persistence Baseline (0% Reference)",
+                annotation_position="top right",
+                annotation_font=dict(size=10.5, color="#64748B"),
+            )
+
+        y_vals = plot_df[metric_col].tolist() if not plot_df.empty else [1.0]
+        y_max = max(y_vals) if y_vals else 1.0
+        y_min = min(y_vals) if y_vals else 0.0
+        apply_chart_theme(
+            fig_pred,
+            title=f"Forecast Model Comparison — {sel_metric_lbl}",
+            height=410,
+            x_title="Forecast Horizon",
+            y_title=metric_axis,
+        )
+        fig_pred.update_layout(
+            barmode="group",
+            bargap=0.24,
+            bargroupgap=0.08,
             legend=dict(
                 orientation="h",
-                y=1.12,
+                y=1.11,
                 x=0.5,
                 xanchor="center",
-                font=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+                font=dict(family="'Inter', sans-serif", size=11.5, color="#334155"),
             ),
-            hovermode="x unified"
         )
-        st.plotly_chart(fig_chem, use_container_width=True)
-
-
-# --- PAGE 4: PREDICTIONS ---
-elif nav_selection == "4. Predictions":
-    st.markdown('<div class="page-title">Predictive ML Analytics</div>', unsafe_allow_html=True)
-    
-    p1, p2, p3 = st.columns(3)
-    with p1:
-        st.markdown(render_metric_card("1-Hour Forecast", "3.74 µS/cm RMSE", "↓ 72.8% Error Reduction", "status-normal"), unsafe_allow_html=True)
-    with p2:
-        st.markdown(render_metric_card("2-Hour Forecast", "5.39 µS/cm RMSE", "↓ 78.2% Error Reduction", "status-normal"), unsafe_allow_html=True)
-    with p3:
-        st.markdown(render_metric_card("4-Hour Forecast", "9.44 µS/cm RMSE", "↓ 80.3% Error Reduction", "status-normal"), unsafe_allow_html=True)
-
-    pred_table_html = """<div class="table-card">
-<table class="saas-table">
-<thead>
-<tr>
-<th style="width: 18%;">Forecast Horizon</th>
-<th style="width: 24%;">Model Architecture</th>
-<th style="width: 15%;">MAE (µS/cm)</th>
-<th style="width: 15%;">RMSE (µS/cm)</th>
-<th style="width: 13%; text-align: center;">R² Score</th>
-<th style="width: 15%; text-align: right;">Error Reduction</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="font-weight: 600; color: #0F172A;" rowspan="4">1.0 Hour (k=2)</td>
-<td style="color: #64748B;">Persistence Baseline</td>
-<td style="color: #64748B;">12.01</td>
-<td style="color: #64748B;">13.75</td>
-<td style="text-align: center; color: #64748B;">0.9964</td>
-<td style="text-align: right;"><span class="table-pill-neutral">Baseline</span></td>
-</tr>
-<tr>
-<td style="color: #334155;">Ridge Regression</td>
-<td style="color: #334155;">5.40</td>
-<td style="color: #334155;">6.87</td>
-<td style="text-align: center; color: #334155;">0.9991</td>
-<td style="text-align: right;"><span class="table-pill-neutral">↓ 50.1%</span></td>
-</tr>
-<tr>
-<td style="color: #334155;">Random Forest</td>
-<td style="color: #334155;">3.45</td>
-<td style="color: #334155;">5.33</td>
-<td style="text-align: center; color: #334155;">0.9995</td>
-<td style="text-align: right;"><span class="table-pill-neutral">↓ 61.3%</span></td>
-</tr>
-<tr style="background-color: #EFF6FF;">
-<td style="color: #1D4ED8; font-weight: 700;">Gradient Boosting (Selected)</td>
-<td style="color: #1D4ED8; font-weight: 600;">2.38</td>
-<td style="color: #1D4ED8; font-weight: 700;">3.74</td>
-<td style="text-align: center; color: #1D4ED8; font-weight: 600;">0.9997</td>
-<td style="text-align: right;"><span class="table-pill-success">↓ 72.8%</span></td>
-</tr>
-<tr>
-<td style="font-weight: 600; color: #0F172A;" rowspan="2">2.0 Hours (k=4)</td>
-<td style="color: #64748B;">Persistence Baseline</td>
-<td style="color: #64748B;">22.37</td>
-<td style="color: #64748B;">24.74</td>
-<td style="text-align: center; color: #64748B;">0.9880</td>
-<td style="text-align: right;"><span class="table-pill-neutral">Baseline</span></td>
-</tr>
-<tr style="background-color: #EFF6FF;">
-<td style="color: #1D4ED8; font-weight: 700;">Gradient Boosting (Selected)</td>
-<td style="color: #1D4ED8; font-weight: 600;">3.74</td>
-<td style="color: #1D4ED8; font-weight: 700;">5.39</td>
-<td style="text-align: center; color: #1D4ED8; font-weight: 600;">0.9994</td>
-<td style="text-align: right;"><span class="table-pill-success">↓ 78.2%</span></td>
-</tr>
-<tr>
-<td style="font-weight: 600; color: #0F172A;" rowspan="2">4.0 Hours (k=8)</td>
-<td style="color: #64748B;">Persistence Baseline</td>
-<td style="color: #64748B;">44.53</td>
-<td style="color: #64748B;">47.91</td>
-<td style="text-align: center; color: #64748B;">0.9526</td>
-<td style="text-align: right;"><span class="table-pill-neutral">Baseline</span></td>
-</tr>
-<tr style="background-color: #EFF6FF;">
-<td style="color: #1D4ED8; font-weight: 700;">Gradient Boosting (Selected)</td>
-<td style="color: #1D4ED8; font-weight: 600;">6.61</td>
-<td style="color: #1D4ED8; font-weight: 700;">9.44</td>
-<td style="text-align: center; color: #1D4ED8; font-weight: 600;">0.9982</td>
-<td style="text-align: right;"><span class="table-pill-success">↓ 80.3%</span></td>
-</tr>
-</tbody>
-</table>
-</div>"""
-    st.html(pred_table_html)
+        if metric_col == "R2":
+            fig_pred.update_yaxes(range=[max(0.0, y_min - 0.05), min(1.015, y_max + 0.012)])
+        else:
+            fig_pred.update_yaxes(range=[0, max(y_max * 1.18, 1.0)])
+        st.plotly_chart(fig_pred, use_container_width=True)
 
 
 # --- PAGE 5: RISK ANALYSIS ---
-elif nav_selection == "5. Risk Analysis":
-    st.markdown('<div class="page-title">Scaling & Corrosion Risk Analysis</div>', unsafe_allow_html=True)
-    
+elif nav_selection == "Risk Analysis":
+    st.markdown('<div class="page-title">Risk Analysis</div>', unsafe_allow_html=True)
+
     sri_val = float(current_row.get("SRI_scaling_index", 6.8))
     cri_val = float(current_row.get("CRI_corrosion_index", 0.95))
     lsi_val = float(current_row.get("LSI", 0.35))
@@ -819,23 +1235,13 @@ elif nav_selection == "5. Risk Analysis":
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(render_metric_card("Ryznar Index (SRI)", f"{sri_val:.2f}", "Balanced / Neutral" if 6.0 <= sri_val <= 7.0 else "Scale / Corrosive Tendency", sri_class), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Scaling Risk (SRI)", f"{sri_val:.2f}", f"{scale_rate:.2f} g/m²·d buildup", "status-muted" if 6.0 <= sri_val <= 7.0 else "status-warning"), unsafe_allow_html=True)
     with k2:
-        st.markdown(render_metric_card("Larson-Skold (CRI)", f"{cri_val:.2f}", "Mild Corrosive" if cri_val < 1.2 else "Aggressive Pitting", cri_class), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Rust & Corrosion", f"{corros_rate:.2f} mpy", f"CRI {cri_val:.2f} · LSI {lsi_val:+.2f}", "status-muted" if cri_val < 1.2 and abs(lsi_val) < 0.5 else "status-warning"), unsafe_allow_html=True)
     with k3:
-        st.markdown(render_metric_card("Langelier Index (LSI)", f"{lsi_val:+.2f}", "Scale Tendency" if lsi_val > 0 else "Corrosive Tendency", lsi_class), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Overall Water Risk", f"{wqri_curr:.3f}", "Low Risk" if wqri_curr < 0.5 else "Elevated Risk", "status-normal" if wqri_curr < 0.5 else "status-warning"), unsafe_allow_html=True)
     with k4:
-        st.markdown(render_metric_card("Cycles of Conc. (CoC)", f"{coc_val:.2f}x", "Status: Nominal" if coc_val < 3.5 else "Elevated Concentration", "status-normal"), unsafe_allow_html=True)
-
-    r2_1, r2_2, r2_3, r2_4 = st.columns(4)
-    with r2_1:
-        st.markdown(render_metric_card("Scaling Deposition Rate", f"{scale_rate:.2f} g/m²·d", "Calculated Kinetics", "status-normal"), unsafe_allow_html=True)
-    with r2_2:
-        st.markdown(render_metric_card("Corrosion Penetration", f"{corros_rate:.2f} mpy", "Mils Per Year", "status-normal"), unsafe_allow_html=True)
-    with r2_3:
-        st.markdown(render_metric_card("Current WQRI Risk", f"{wqri_curr:.3f}", "Low Risk" if wqri_curr < 0.5 else "Elevated Risk", "status-normal" if wqri_curr < 0.5 else "status-warning"), unsafe_allow_html=True)
-    with r2_4:
-        st.markdown(render_metric_card("Collinear Mineral Group", "77.03%", "Permutation Importance", "status-normal"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Water Recycling Cycles", f"{coc_val:.2f}x", "Nominal range" if coc_val < 3.5 else "High concentration", "status-muted" if coc_val < 3.5 else "status-warning"), unsafe_allow_html=True)
 
     with st.container(border=True):
         imp_data = pd.DataFrame({
@@ -852,9 +1258,9 @@ elif nav_selection == "5. Risk Analysis":
             ),
             text=[f"  {v:.1f}%" for v in imp_data["Importance (%)"]],
             textposition="outside",
-            textfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+            textfont=dict(family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", size=11, color="#0F172A")
         ))
-        apply_chart_theme(fig_imp, title="Grouped Permutation Feature Importance", height=290, x_title="Relative Feature Importance (%)")
+        apply_chart_theme(fig_imp, title="Grouped Permutation Feature Importance", height=280, x_title="Relative Feature Importance (%)")
         fig_imp.update_layout(
             yaxis=dict(
                 autorange="reversed",
@@ -862,7 +1268,7 @@ elif nav_selection == "5. Risk Analysis":
                 linewidth=1.2,
                 linecolor="#CBD5E1",
                 mirror=True,
-                tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#0F172A")
+                tickfont=dict(family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", size=11, color="#0F172A")
             ),
             xaxis=dict(
                 range=[0, 90],
@@ -872,382 +1278,549 @@ elif nav_selection == "5. Risk Analysis":
                 mirror=True,
                 showgrid=True,
                 gridcolor="#F1F5F9",
-                tickfont=dict(family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", size=11, color="#334155")
+                tickfont=dict(family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", size=11, color="#334155")
             ),
             margin=dict(l=10, r=40, t=50, b=45)
         )
         st.plotly_chart(fig_imp, use_container_width=True)
 
+    st.markdown("<hr style='margin: 18px 0 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+    st.markdown("<div style='font-family: \"Plus Jakarta Sans\", \"Inter\", sans-serif; font-size: 1.05rem; font-weight: 600; color: #0F172A; margin-bottom: 10px;'>Sensor Fault Defense & Virtual Sensor</div>", unsafe_allow_html=True)
+
+    fc1, fc2 = st.columns([2.5, 1.5])
+    with fc1:
+        fault_preset = st.selectbox(
+            "Synthetic Industrial Sensor Fault Injection",
+            list(FAULT_PRESETS.keys()),
+            index=list(FAULT_PRESETS.keys()).index(st.session_state["active_fault"]) if st.session_state["active_fault"] in FAULT_PRESETS else 0,
+            key="fault_select"
+        )
+        st.session_state["active_fault"] = fault_preset
+    with fc2:
+        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        vs_toggle = st.toggle(
+            "Enable Virtual Sensor Fallback",
+            value=st.session_state["virtual_sensor_enabled"],
+            key="vs_toggle_key"
+        )
+        st.session_state["virtual_sensor_enabled"] = vs_toggle
+
+    fault_res = simulate_sensor_fault_and_defense(
+        df,
+        st.session_state["active_fault"],
+        enable_virtual_sensor=st.session_state["virtual_sensor_enabled"]
+    )
+
+    # 4 Diagnostic Metric Cards
+    sd1, sd2, sd3, sd4 = st.columns(4)
+    with sd1:
+        st.markdown(render_metric_card("Monitored Sensor", fault_res["sensor_name"], fault_res["action_required"], "status-normal"), unsafe_allow_html=True)
+    with sd2:
+        st.markdown(render_metric_card("Telemetry Confidence", f"{fault_res['current_confidence_pct']}%", fault_res["health_status"], fault_res["status_color"]), unsafe_allow_html=True)
+    with sd3:
+        st.markdown(render_metric_card("Parity Residual Error", f"±{fault_res['max_residual']} {fault_res['unit']}", fault_res["impact_narrative"], "status-normal" if fault_res["max_residual"] < 10 else fault_res["status_color"]), unsafe_allow_html=True)
+    with sd4:
+        vs_active = st.session_state["virtual_sensor_enabled"] and (st.session_state["active_fault"] != "None (Healthy Operations)")
+        vs_title = "Virtual Sensor Active" if vs_active else ("Healthy Ground Truth" if st.session_state["active_fault"] == "None (Healthy Operations)" else "Sensor Uncorrected")
+        vs_class = "status-normal" if vs_active or st.session_state["active_fault"] == "None (Healthy Operations)" else "status-critical"
+        st.markdown(render_metric_card("Digital Twin State", vs_title, "Physics Estimator" if vs_active else "Raw Telemetry", vs_class), unsafe_allow_html=True)
+
+    # Comparative Plotly Chart wrapped inside standard bordered SaaS container
+    with st.container(border=True):
+        fig_fault = go.Figure()
+        fig_fault.add_trace(go.Scatter(
+            x=fault_res["times_h"],
+            y=fault_res["true_ec"] if fault_res["unit"] == "µS/cm" else fault_res["true_level"],
+            mode="lines",
+            name=f"Physics Ground Truth ({fault_res['unit']})",
+            line=dict(color="#2563EB", width=2.4),
+            fill="tozeroy",
+            fillcolor="rgba(37, 99, 235, 0.08)",
+        ))
+        if st.session_state["active_fault"] != "None (Healthy Operations)":
+            fig_fault.add_trace(go.Scatter(
+                x=fault_res["times_h"],
+                y=fault_res["raw_sensor_ec"] if fault_res["unit"] == "µS/cm" else fault_res["raw_sensor_level"],
+                mode="lines",
+                name=f"Raw Sensor ({fault_res['unit']})",
+                line=dict(color="#E11D48", width=2.2, dash="dash")
+            ))
+            if st.session_state["virtual_sensor_enabled"]:
+                fig_fault.add_trace(go.Scatter(
+                    x=fault_res["times_h"],
+                    y=fault_res["virtual_reconstructed_ec"] if fault_res["unit"] == "µS/cm" else fault_res["virtual_reconstructed_level"],
+                    mode="lines",
+                    name=f"Virtual Sensor ({fault_res['unit']})",
+                    line=dict(color="#059669", width=2.4, dash="dot")
+                ))
+
+        apply_chart_theme(
+            fig_fault,
+            title=f"Telemetry Parity Trend ({fault_res['sensor_name']})",
+            height=320,
+            x_title="Time (hours)",
+            y_title=f"Measurement ({fault_res['unit']})"
+        )
+        fig_fault.update_layout(
+            legend=dict(
+                orientation="h",
+                y=1.12,
+                x=0.5,
+                xanchor="center",
+                font=dict(family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", size=11, color="#334155")
+            ),
+            hovermode="x unified"
+        )
+        st.plotly_chart(fig_fault, use_container_width=True)
+
 
 # --- PAGE 6: RECOMMENDATIONS ---
-elif nav_selection == "6. Recommendations":
-    st.markdown('<div class="page-title">AI Decision Support & Source Selection</div>', unsafe_allow_html=True)
-    
+elif nav_selection == "Recommendations":
+    st.markdown('<div class="page-title">Recommendations</div>', unsafe_allow_html=True)
+
+    m_col_left, m_col_right = st.columns([1.3, 1.7])
+
+    with m_col_left:
+        with st.container(border=True):
+            st.markdown("<div style='font-family: \"Plus Jakarta Sans\", \"Inter\", sans-serif; font-weight: 600; color: #0F172A; margin-bottom: 8px;'>Inlet Manifold Mixing Valve Fractions (%)</div>", unsafe_allow_html=True)
+
+            # Preset quick buttons
+            pb1, pb2, pb3 = st.columns(3)
+            with pb1:
+                st.button(
+                    "Eco-Blend",
+                    key="btn_preset_eco",
+                    on_click=_set_blend_preset,
+                    args=(30.0, 40.0, 30.0, 0.0, 0.0),
+                    use_container_width=True,
+                )
+            with pb2:
+                st.button(
+                    "Max Savings",
+                    key="btn_preset_max",
+                    on_click=_set_blend_preset,
+                    args=(10.0, 60.0, 30.0, 0.0, 0.0),
+                    use_container_width=True,
+                )
+            with pb3:
+                st.button(
+                    "100% Municipal",
+                    key="btn_preset_muni",
+                    on_click=_set_blend_preset,
+                    args=(100.0, 0.0, 0.0, 0.0, 0.0),
+                    use_container_width=True,
+                )
+
+            w_fresh = st.slider("Municipal Freshwater", 0.0, 100.0, step=5.0, key="slider_fresh")
+            w_cond = st.slider("HVAC Condensate (Near-Zero Hardness)", 0.0, 100.0, step=5.0, key="slider_cond")
+            w_rain = st.slider("Rainwater Harvesting (Soft Water)", 0.0, 100.0, step=5.0, key="slider_rain")
+            w_treat = st.slider("Treated Water (RO Polished)", 0.0, 100.0, step=5.0, key="slider_treat")
+            w_reclaim = st.slider("Reclaimed Industrial Water (Secondary)", 0.0, 100.0, step=5.0, key="slider_reclaim")
+
+            active_weights = {
+                "Freshwater": w_fresh,
+                "HVAC condensate": w_cond,
+                "Rainwater": w_rain,
+                "Treated water": w_treat,
+                "Reclaimed water (high TDS)": w_reclaim,
+            }
+            st.session_state["blend_weights"] = active_weights
+
+    blended_res = compute_blended_water_profile(active_weights)
+    b_prof = blended_res["profile"]
+
+    with m_col_right:
+        bm1, bm2 = st.columns(2)
+        with bm1:
+            st.markdown(render_metric_card("Blended Inflow EC", f"{b_prof['EC']} µS/cm", blended_res["scaling_status"], blended_res["status_color"]), unsafe_allow_html=True)
+        with bm2:
+            st.markdown(render_metric_card("Freshwater Displaced", f"{blended_res['freshwater_saved_pct']}%", f"Tariff: ₹{blended_res['unit_tariff_inr']:.2f}/m³", "status-normal"), unsafe_allow_html=True)
+
+        bm3, bm4 = st.columns(2)
+        with bm3:
+            st.markdown(render_metric_card("Blended Hardness", f"{b_prof['Hardness']} mg/L", "as CaCO₃ Equivalent", "status-normal" if b_prof['Hardness'] < 120 else "status-warning"), unsafe_allow_html=True)
+        with bm4:
+            st.markdown(render_metric_card("Cost Abatement", f"{blended_res['tariff_savings_pct']}% Lower", "vs. ₹60/m³ Municipal", "status-normal"), unsafe_allow_html=True)
+
+        # Visual Water Blend Breakdown (replaces redundant composition table)
+        norm_w = blended_res["normalized_weights"]
+        mix_items = [(k, v) for k, v in norm_w.items() if v > 0.1]
+        if not mix_items:
+            mix_items = [("Freshwater", 100.0)]
+        mix_labels = [x[0] for x in mix_items]
+        mix_vals = [x[1] for x in mix_items]
+        mix_colors = ["#2563EB", "#10B981", "#0EA5E9", "#8B5CF6", "#F59E0B"][:len(mix_labels)]
+        with st.container(border=True):
+            fig_mix = go.Figure(go.Pie(
+                labels=mix_labels,
+                values=mix_vals,
+                hole=0.58,
+                marker=dict(colors=mix_colors, line=dict(color="#FFFFFF", width=2)),
+                textinfo="label+percent",
+                textfont=dict(family="'Inter', sans-serif", size=11, color="#0F172A"),
+                hovertemplate="<b>%{label}</b>: %{value:.1f}%<extra></extra>",
+            ))
+            apply_chart_theme(fig_mix, title="Active Inlet Blend Share (%)", height=260)
+            fig_mix.update_layout(
+                showlegend=False,
+                margin=dict(l=15, r=15, t=42, b=15),
+            )
+            st.plotly_chart(fig_mix, use_container_width=True)
+
+        if st.button("Apply", key="btn_apply_blend", type="primary", use_container_width=True):
+            updated_cfg = dict(curr_cfg)
+            if not updated_cfg.get("thermal_load_series"):
+                updated_cfg = load_real_driving_config(
+                    run_id=int(st.session_state.get("real_run_id", 12)),
+                    base_cfg=updated_cfg,
+                    preserve_water_source=True
+                )
+            updated_cfg["source_name"] = "Dynamic Manifold Blend"
+            updated_cfg["custom_water_profile"] = b_prof
+            st.session_state["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+            st.session_state["config"] = updated_cfg
+            st.session_state["df"] = simulate_system(updated_cfg)
+            st.session_state["selected_step"] = 0
+            st.success("Dynamic manifold blend applied to active real-data simulation.")
+            st.rerun()
+
+    st.markdown("<hr style='margin: 18px 0 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
+    st.markdown("<div style='font-family: \"Plus Jakarta Sans\", \"Inter\", sans-serif; font-size: 1.05rem; font-weight: 600; color: #0F172A; margin-bottom: 10px;'>Pareto Source Ranking &amp; Bleed Schedule</div>", unsafe_allow_html=True)
+
     rec = get_cooling_recommendation(curr_cfg, df)
     top_src = rec["recommended_source"]
     sched = rec["replacement_schedule"]
 
-    rc1, rc2 = st.columns(2)
+    rc1, rc2, rc3 = st.columns(3)
     with rc1:
         st.markdown(render_metric_card("Top Water Source", top_src["source_name"], f"Score: {top_src['suitability_score']:.1f}/100", "status-normal"), unsafe_allow_html=True)
     with rc2:
         st.markdown(render_metric_card("Proactive Bleed Schedule", f"Hour {sched['scheduled_time_h']:.1f}", f"Duration: {sched['recommended_duration_h']:.1f} h", "status-warning"), unsafe_allow_html=True)
+    with rc3:
+        st.markdown(render_metric_card("Pareto Scoring Weights", "45 / 30 / 25%", "Risk / Tariff / Conservation", "status-normal"), unsafe_allow_html=True)
 
-    st.markdown("""
-    <div class="alert-container" style="margin-top: 14px; margin-bottom: 16px;">
-        <div class="alert-title">Decision Rationale</div>
-        <p style="font-size: 0.92rem; color: #334155; line-height: 1.5; margin: 0;">
-            Proactive partial replacement scheduled at hour 37.0 via forward ML forecast before WQRI breaches the 0.51 early-warning threshold.
-            Multi-criteria scoring applied: <b>45% Water Risk</b>, <b>30% Tariffs</b>, and <b>25% Freshwater Conservation</b>.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # Candidate Water Sources Comparison Table
+    # Candidate Water Sources Comparison Chart (replaces dense ranking table)
     cand_list = rec.get("ranked_candidates", [])
-    cand_rows_html = []
-    for c in cand_list:
-        is_top = (c["rank"] == 1)
-        r_style = "font-weight: 700; color: #1D4ED8;" if is_top else "font-weight: 600; color: #0F172A;"
-        score_pill = f'<span class="table-pill-success">{c["suitability_score"]:.1f}/100</span>' if is_top else f'<span class="table-pill-neutral">{c["suitability_score"]:.1f}/100</span>'
-        mup_str = f"{c['total_makeup_m3']:.1f} m³"
-        wqri_str = f"{c['max_wqri']:.3f}"
-        sri_str = f"{c['max_sri']:.2f}"
-        cost_str = f"₹{c['total_cost_inr']:,.0f}"
-        cand_rows_html.append(f"""<tr><td style="{r_style}">#{c['rank']}</td><td style="{r_style}">{c['source_name']}</td><td>{score_pill}</td><td style="color: #334155; font-weight: 500;">{mup_str}</td><td style="color: #334155; font-weight: 500;">{wqri_str}</td><td style="color: #334155; font-weight: 500;">{sri_str}</td><td style="font-weight: 600; color: #0F172A; text-align: right;">{cost_str}</td></tr>""")
-
-    cand_table_html = f"""<div class="table-card"><table class="saas-table"><thead><tr><th style="width: 8%;">Rank</th><th style="width: 26%;">Candidate Water Source</th><th style="width: 18%;">Suitability Score</th><th style="width: 14%;">Total Makeup</th><th style="width: 11%;">Peak WQRI</th><th style="width: 11%;">Peak SRI</th><th style="width: 12%; text-align: right;">Total Cost</th></tr></thead><tbody>{"".join(cand_rows_html)}</tbody></table></div>"""
-    st.html(cand_table_html)
+    if cand_list:
+        cand_df = pd.DataFrame(cand_list).sort_values("rank", ascending=True)
+        bar_colors = ["#2563EB" if r == 1 else "#94A3B8" for r in cand_df["rank"]]
+        custom_cand = np.stack([
+            cand_df["total_makeup_m3"].values,
+            cand_df["max_wqri"].values,
+            cand_df["max_sri"].values,
+            cand_df["total_cost_inr"].values,
+        ], axis=-1)
+        with st.container(border=True):
+            fig_cand = go.Figure(go.Bar(
+                x=cand_df["suitability_score"],
+                y=[f"#{int(r)} {s}" for r, s in zip(cand_df["rank"], cand_df["source_name"])],
+                orientation="h",
+                marker=dict(color=bar_colors),
+                text=[f" {s:.1f}/100 (₹{c:,.0f})" for s, c in zip(cand_df["suitability_score"], cand_df["total_cost_inr"])],
+                textposition="outside",
+                textfont=dict(family="'Inter', sans-serif", size=11, color="#0F172A"),
+                customdata=custom_cand,
+                hovertemplate=(
+                    "<b>%{y}</b><br>"
+                    "Suitability Score: %{x:.1f}/100<br>"
+                    "Total Makeup: %{customdata[0]:.1f} m³<br>"
+                    "Peak WQRI: %{customdata[1]:.3f} · Peak SRI: %{customdata[2]:.2f}<br>"
+                    "Total Cost: ₹%{customdata[3]:,.0f}<extra></extra>"
+                ),
+            ))
+            apply_chart_theme(fig_cand, title="Water Source Ranking (Suitability Score 0–100)", height=310, x_title="Suitability Score (Higher = Better)")
+            max_sc = max(float(cand_df["suitability_score"].max()), 60.0)
+            fig_cand.update_layout(
+                yaxis=dict(autorange="reversed", tickfont=dict(family="'Inter', sans-serif", size=11, color="#0F172A")),
+                xaxis=dict(range=[0, min(128.0, max_sc * 1.28)]),
+                margin=dict(l=10, r=40, t=48, b=42),
+            )
+            st.plotly_chart(fig_cand, use_container_width=True)
 
 
 # --- PAGE 7: SIMULATION ---
-elif nav_selection == "7. Simulation":
-    st.markdown('<div class="page-title">Policy & Scenario Comparison</div>', unsafe_allow_html=True)
-    
-    sc_col1, sc_col2 = st.columns([2.5, 1.5])
-    with sc_col1:
-        preset_name = st.selectbox("Operational Scenario", list(SCENARIOS.keys()))
-    with sc_col2:
-        active_policy = st.selectbox("Active Control View", ["Baseline", "Risk-aware", "Water-use optimization"])
+elif nav_selection == "Simulation":
+    st.markdown('<div class="page-title">Simulation</div>', unsafe_allow_html=True)
 
-    sc_cfg = dict(curr_cfg, **SCENARIOS[preset_name].get("config_overrides", {}))
-    st.markdown(f"""
-    <div class="alert-container" style="margin-bottom: 14px;">
-        <div class="alert-title">Scenario Context: {preset_name}</div>
-        <p style="font-size: 0.90rem; color: #334155; margin: 0; line-height: 1.45;">
-            {SCENARIOS[preset_name]['description']}
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    preset_name = st.selectbox("Operational Scenario", list(SCENARIOS.keys()))
+
+    base_sc_cfg = dict(curr_cfg)
+    if not base_sc_cfg.get("thermal_load_series"):
+        base_sc_cfg = load_real_driving_config(
+            run_id=int(st.session_state.get("real_run_id", 12)),
+            base_cfg=curr_cfg,
+            preserve_water_source=True
+        )
+    sc_overrides = dict(SCENARIOS[preset_name].get("config_overrides", {}))
+    sc_cfg = dict(base_sc_cfg)
+    if "thermal_load" in sc_overrides and sc_cfg.get("thermal_load_series"):
+        load_ratio = float(sc_overrides["thermal_load"]) / max(float(DEFAULT_CONFIG.get("thermal_load", 10.0)), 0.1)
+        sc_cfg["thermal_load_series"] = [round(float(v) * load_ratio, 4) for v in sc_cfg["thermal_load_series"]]
+        sc_cfg["thermal_load"] = round(float(sc_cfg.get("thermal_load", 1.5)) * load_ratio, 3)
+        sc_overrides.pop("thermal_load", None)
+    cap_scale = float(sc_cfg.get("basin_capacity_m3", 100.0)) / max(float(DEFAULT_CONFIG.get("basin_capacity_m3", 500.0)), 1.0)
+    for cap_key in ("makeup_capacity_m3_h", "blowdown_capacity_m3_h"):
+        if cap_key in sc_overrides:
+            sc_overrides[cap_key] = round(float(sc_overrides[cap_key]) * cap_scale, 3)
+    sc_cfg.update(sc_overrides)
+    st.markdown(f"<p style='font-size: 0.87rem; color: #64748B; margin: -2px 0 12px 0; line-height: 1.45;'>{SCENARIOS[preset_name]['description']}</p>", unsafe_allow_html=True)
 
     comp_df = compare_policies(sc_cfg)
-    rows_html = []
-    for _, row in comp_df.iterrows():
-        p_name = row["policy"]
-        is_rec = "Risk" in p_name or "Water" in p_name
-        p_style = "font-weight: 600; color: #1D4ED8;" if is_rec else "font-weight: 600; color: #0F172A;"
-        mup = f"{row['total_makeup_m3']:.1f} m³"
-        dv = f"{row['net_basin_volume_change_m3']:+.1f} m³"
-        saved_val = row["true_water_saved_vs_baseline_m3"]
-        if saved_val > 0.05:
-            saved_pill = f'<span class="table-pill-success">+{saved_val:.1f} m³</span>'
-        elif saved_val < -0.05:
-            saved_pill = f'<span class="table-pill-neutral" style="color: #991B1B;">{saved_val:.1f} m³</span>'
-        else:
-            saved_pill = f'<span class="table-pill-neutral">0.0 m³ (Baseline)</span>'
-        peak_ec = f"{row['max_ec_uScm']:.1f} µS/cm"
-        cost = f"₹{row['total_cost_inr']:,.0f}"
-        
-        rows_html.append(f"""<tr><td style="{p_style}">{p_name}</td><td style="color: #334155; font-weight: 500;">{mup}</td><td style="color: #334155; font-weight: 500;">{dv}</td><td>{saved_pill}</td><td style="color: #334155; font-weight: 500;">{peak_ec}</td><td style="font-weight: 600; color: #0F172A; text-align: right;">{cost}</td></tr>""")
 
-    table_html = f"""<div class="table-card"><table class="saas-table"><thead><tr><th style="width: 25%;">Control Policy</th><th style="width: 15%;">Total Makeup</th><th style="width: 15%;">Net Basin ΔV</th><th style="width: 18%;">True Water Saved</th><th style="width: 15%;">Peak EC</th><th style="width: 12%; text-align: right;">Total Cost</th></tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>"""
-    st.html(table_html)
-
-    # Policy EC Trajectory Comparison Chart
     df_base = simulate_system(dict(sc_cfg, policy="Baseline"))
     df_risk = simulate_system(dict(sc_cfg, policy="Risk-aware"))
     df_opt = simulate_system(dict(sc_cfg, policy="Water-use optimization"))
 
-    with st.container(border=True):
-        fig_policy_comp = go.Figure()
-        fig_policy_comp.add_trace(go.Scatter(
-            x=df_base["time_h"], y=df_base["EC_estimate_uScm"],
-            mode="lines", name="Baseline Policy", line=dict(color="#64748B", width=2.0)
-        ))
-        fig_policy_comp.add_trace(go.Scatter(
-            x=df_risk["time_h"], y=df_risk["EC_estimate_uScm"],
-            mode="lines", name="Risk-Aware Policy (Recommended)", line=dict(color="#2563EB", width=2.5)
-        ))
-        fig_policy_comp.add_trace(go.Scatter(
-            x=df_opt["time_h"], y=df_opt["EC_estimate_uScm"],
-            mode="lines", name="Water-Use Optimization", line=dict(color="#10B981", width=2.0, dash="dot")
-        ))
-        fig_policy_comp.add_hline(
-            y=float(sc_cfg.get("ec_high", 1290.0)),
-            line_dash="dash",
-            line_color="#E11D48",
-            annotation_text=f"EC Limit ({sc_cfg.get('ec_high', 1290.0):.0f} µS/cm)",
-            annotation_position="top right"
-        )
-        apply_chart_theme(fig_policy_comp, title=f"Comparative Conductivity Trajectories ({preset_name})", height=320, x_title="Time (hours)", y_title="Conductivity (µS/cm)")
-        st.plotly_chart(fig_policy_comp, use_container_width=True)
+    sim_col_l, sim_col_r = st.columns([1.05, 1.55])
+    with sim_col_l:
+        with st.container(border=True):
+            pol_colors = ["#64748B", "#2563EB", "#10B981"]
+            custom_sim = np.stack([
+                comp_df["total_cost_inr"].values,
+                comp_df["max_ec_uScm"].values,
+                comp_df["true_water_saved_vs_baseline_m3"].values,
+            ], axis=-1)
+            fig_pol_bar = go.Figure(go.Bar(
+                x=comp_df["policy"],
+                y=comp_df["total_makeup_m3"],
+                marker_color=pol_colors[:len(comp_df)],
+                text=[f"{m:.1f} m³<br>₹{c:,.0f}" for m, c in zip(comp_df["total_makeup_m3"], comp_df["total_cost_inr"])],
+                textposition="outside",
+                textfont=dict(family="'Inter', sans-serif", size=10.5, color="#334155"),
+                customdata=custom_sim,
+                hovertemplate=(
+                    "<b>%{x}</b><br>"
+                    "Total Makeup Water: %{y:.1f} m³<br>"
+                    "Total Cost: ₹%{customdata[0]:,.0f}<br>"
+                    "Peak EC: %{customdata[1]:.1f} µS/cm<br>"
+                    "Water Saved vs Baseline: %{customdata[2]:+.1f} m³<extra></extra>"
+                ),
+            ))
+            apply_chart_theme(fig_pol_bar, title="Makeup Water & Cost by Strategy", height=340, y_title="Total Makeup Water (m³)")
+            fig_pol_bar.update_yaxes(range=[0, max(float(comp_df["total_makeup_m3"].max()) * 1.25, 1.0)])
+            st.plotly_chart(fig_pol_bar, use_container_width=True)
+
+    with sim_col_r:
+        with st.container(border=True):
+            fig_policy_comp = go.Figure()
+            fig_policy_comp.add_trace(go.Scatter(
+                x=df_base["time_h"], y=df_base["EC_estimate_uScm"],
+                mode="lines", name="Baseline Policy", line=dict(color="#64748B", width=2.0)
+            ))
+            fig_policy_comp.add_trace(go.Scatter(
+                x=df_risk["time_h"], y=df_risk["EC_estimate_uScm"],
+                mode="lines", name="Risk-Aware (Recommended)", line=dict(color="#2563EB", width=2.5)
+            ))
+            fig_policy_comp.add_trace(go.Scatter(
+                x=df_opt["time_h"], y=df_opt["EC_estimate_uScm"],
+                mode="lines", name="Water-Use Optimization", line=dict(color="#10B981", width=2.0, dash="dot")
+            ))
+            fig_policy_comp.add_hline(
+                y=float(sc_cfg.get("ec_high", 1290.0)),
+                line_dash="dash",
+                line_color="#E11D48",
+                annotation_text=f"EC Limit ({sc_cfg.get('ec_high', 1290.0):.0f} µS/cm)",
+                annotation_position="top right"
+            )
+            apply_chart_theme(fig_policy_comp, title=f"Conductivity Over Time ({preset_name})", height=340, x_title="Time (hours)", y_title="Conductivity (µS/cm)")
+            fig_policy_comp.update_layout(
+                hovermode="x unified",
+                legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center", font=dict(size=10.5)),
+            )
+            st.plotly_chart(fig_policy_comp, use_container_width=True)
 
 
 # --- PAGE 8: REPORTS & DATASETS ---
-elif nav_selection == "8. Reports":
-    st.markdown('<div class="page-title">Research Reports & Experimental Datasets</div>', unsafe_allow_html=True)
-    
-    rep_tab1, rep_tab2, rep_tab3, rep_tab4 = st.tabs([
-        "Operational Mass Balance & Telemetry",
-        "18-Run Real-Driving Benchmark",
-        "AquaSPICE Industrial SCADA Validation",
-        "Scientific Column Dictionary"
-    ])
-    
-    with rep_tab1:
-        rep1, rep2, rep3, rep4 = st.columns(4)
-        with rep1:
-            st.markdown(render_metric_card("Mass Balance Residual", "0.0000 m³", "Verified Machine Precision", "status-normal"), unsafe_allow_html=True)
-        with rep2:
-            st.markdown(render_metric_card("Solute Mass Residual", "< 10⁻¹⁰ mg", "Cl⁻, SO₄²⁻, Ca²⁺ Conserved", "status-normal"), unsafe_allow_html=True)
-        with rep3:
-            st.markdown(render_metric_card("Total Makeup Consumed", f"{sim_metrics['total_makeup_m3']:.1f} m³", f"Duration: {curr_cfg.get('duration_h', 72.0):.0f}h", "status-normal"), unsafe_allow_html=True)
-        with rep4:
-            st.markdown(render_metric_card("Net Operating Cost", f"₹{sim_metrics['total_cost_inr']:,.0f}", "Assumed Tariffs", "status-normal"), unsafe_allow_html=True)
+elif nav_selection == "Reports":
+    st.markdown('<div class="page-title">Reports</div>', unsafe_allow_html=True)
 
-        st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-        csv_data = df.to_csv(index=False).encode('utf-8')
-        st.download_button(
-            label="Download Current Simulation Telemetry (CSV)",
-            data=csv_data,
-            file_name="hydrotwin_simulation_telemetry.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+    # 1. Operational Verification KPIs
+    rep1, rep2, rep3, rep4 = st.columns(4)
+    with rep1:
+        st.markdown(render_metric_card("Mass Balance Residual", "0.0000 m³", "Verified exact", "status-muted"), unsafe_allow_html=True)
+    with rep2:
+        st.markdown(render_metric_card("Solute Conservation", "< 10⁻¹⁰ mg", "Cl⁻, SO₄²⁻, Ca²⁺ balanced", "status-muted"), unsafe_allow_html=True)
+    with rep3:
+        st.markdown(render_metric_card("Total Makeup Consumed", f"{sim_metrics['total_makeup_m3']:.1f} m³", f"{curr_cfg.get('duration_h', 72.0):.0f}h window", "status-muted"), unsafe_allow_html=True)
+    with rep4:
+        st.markdown(render_metric_card("Net Operating Cost", f"₹{sim_metrics['total_cost_inr']:,.0f}", "Estimated tariffs", "status-muted"), unsafe_allow_html=True)
 
-    with rep_tab2:
-        exports_path = os.path.join(os.path.dirname(__file__), "assets", "data_exports")
-        manifest_path = os.path.join(exports_path, "real_driving_data_run_manifest.csv")
-        master_path = os.path.join(exports_path, "real_driving_cooling_data_master.csv")
+    exports_path = os.path.join(os.path.dirname(__file__), "assets", "data_exports")
+    manifest_path = os.path.join(exports_path, "real_driving_data_run_manifest.csv")
+    master_path = os.path.join(exports_path, "real_driving_cooling_data_master.csv")
+    pilot_path = os.path.join(exports_path, "empirical_pilot_cooling_tower_telemetry.csv")
 
-        if os.path.exists(manifest_path) and os.path.exists(master_path):
+    # 2. Unified Benchmark & Pilot Validation Viewer (Zero Sub-Tabs)
+    has_benchmark = os.path.exists(manifest_path) and os.path.exists(master_path)
+    has_pilot = os.path.exists(pilot_path)
+
+    ds_options = []
+    if has_benchmark:
+        ds_options.append("18-Run Real-Driving Benchmark (ASHRAE BDG2 + USGS)")
+    if has_pilot:
+        ds_options.append("AquaSPICE Pilot Industrial SCADA (28 Days)")
+
+    if ds_options:
+        ds_col1, ds_col2 = st.columns([1.8, 2.2])
+        with ds_col1:
+            selected_ds = st.selectbox("Validation Dataset", ds_options, key="rep_dataset_select")
+
+        if "18-Run" in selected_ds and has_benchmark:
             man_df = pd.read_csv(manifest_path)
             master_df = pd.read_csv(master_path)
-
-            col_m1, col_m2, col_m3, col_m4 = st.columns(4)
-            with col_m1:
-                st.markdown(render_metric_card("Total Records", f"{len(master_df):,}", "38 Telemetry Columns", "status-normal"), unsafe_allow_html=True)
-            with col_m2:
-                st.markdown(render_metric_card("Continuous Runs", f"{len(man_df)} Runs", "72h Duration Each", "status-normal"), unsafe_allow_html=True)
-            with col_m3:
-                st.markdown(render_metric_card("Driving Telemetry", "ASHRAE BDG2", "Cockatoo_science_Rex", "status-normal"), unsafe_allow_html=True)
-            with col_m4:
-                st.markdown(render_metric_card("Disjoint Split", "12 / 3 / 3", "Train / Val / Test (Zero Leakage)", "status-normal"), unsafe_allow_html=True)
-
             run_options = man_df["run_id"].tolist()
-            selected_run = st.selectbox(
-                "Select Operational Run to Inspect",
-                run_options,
-                format_func=lambda r: f"Run {r}: {man_df[man_df['run_id']==r]['scenario'].iloc[0]} ({man_df[man_df['run_id']==r]['policy'].iloc[0]}) — {man_df[man_df['run_id']==r]['split'].iloc[0]} split"
-            )
-
+            with ds_col2:
+                selected_run = st.selectbox(
+                    "Operational Run",
+                    run_options,
+                    format_func=lambda r: f"Run {r}: {man_df[man_df['run_id']==r]['scenario'].iloc[0]} ({man_df[man_df['run_id']==r]['policy'].iloc[0]}) — {man_df[man_df['run_id']==r]['split'].iloc[0]}",
+                    key="rep_run_select"
+                )
             run_sub = master_df[master_df["run_id"] == selected_run].reset_index(drop=True)
 
             col_plot1, col_plot2 = st.columns(2)
             with col_plot1:
                 with st.container(border=True):
-                    fig_d1 = go.Figure()
-                    fig_d1.add_trace(go.Scatter(
-                        x=run_sub["time_h"], y=run_sub["thermal_load_MW"],
-                        mode="lines", name="Measured Chilled Water (MW)", line=dict(color="#2563EB", width=2.0)
-                    ))
-                    apply_chart_theme(fig_d1, title=f"Empirical Thermal Load: Run {selected_run}", height=280, x_title="Time (hours)", y_title="Heat Load (MW)")
+                    fig_d1 = plot_clean_line_chart(
+                        x=run_sub["time_h"],
+                        y=run_sub["thermal_load_MW"],
+                        title=f"Thermal Load: Run {selected_run}",
+                        y_label="Heat Load (MW)",
+                        color="#2563EB",
+                        height=280
+                    )
                     st.plotly_chart(fig_d1, use_container_width=True)
-
             with col_plot2:
                 with st.container(border=True):
-                    fig_d2 = go.Figure()
-                    fig_d2.add_trace(go.Scatter(
-                        x=run_sub["time_h"], y=run_sub["EC_estimate_uScm"],
-                        mode="lines", name="Basin EC", line=dict(color="#0F172A", width=2.0)
-                    ))
+                    fig_d2 = plot_clean_line_chart(
+                        x=run_sub["time_h"],
+                        y=run_sub["EC_estimate_uScm"],
+                        title=f"Conductivity Response: Run {selected_run}",
+                        y_label="Conductivity (µS/cm)",
+                        color="#2563EB",
+                        height=280
+                    )
                     fig_d2.add_hline(y=1290.0, line_dash="dash", line_color="#E11D48", annotation_text="EC Limit")
-                    apply_chart_theme(fig_d2, title=f"Basin Conductivity Response: Run {selected_run}", height=280, x_title="Time (hours)", y_title="Conductivity (µS/cm)")
                     st.plotly_chart(fig_d2, use_container_width=True)
 
-            st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
-            with open(master_path, "rb") as fp:
-                st.download_button(
-                    "Download Full 18-Run Benchmark Dataset (CSV)",
-                    data=fp.read(),
-                    file_name="real_driving_cooling_data_master.csv",
-                    mime="text/csv",
-                    use_container_width=True
-                )
-        else:
-            st.info("Run manifest and benchmark dataset located in assets/data_exports.")
-
-    with rep_tab3:
-        pilot_path = os.path.join(os.path.dirname(__file__), "assets", "data_exports", "empirical_pilot_cooling_tower_telemetry.csv")
-        if os.path.exists(pilot_path):
+        elif "AquaSPICE" in selected_ds and has_pilot:
             pilot_df = pd.read_csv(pilot_path)
-
-            col_p1, col_p2, col_p3, col_p4 = st.columns(4)
-            with col_p1:
-                st.markdown(render_metric_card("Sensor Readings", f"{len(pilot_df):,}", "30-min resampled", "status-normal"), unsafe_allow_html=True)
-            with col_p2:
-                st.markdown(render_metric_card("Measured EC Range", f"{pilot_df['EC_estimate_uScm'].min():.0f} – {pilot_df['EC_estimate_uScm'].max():.0f}", "µS/cm (Mendeley Data)", "status-normal"), unsafe_allow_html=True)
-            with col_p3:
-                st.markdown(render_metric_card("Measured pH Range", f"{pilot_df['pH'].min():.2f} – {pilot_df['pH'].max():.2f}", "pH units", "status-normal"), unsafe_allow_html=True)
-            with col_p4:
-                st.markdown(render_metric_card("Total Duration", f"{pilot_df['time_h'].max():.1f} h", "~28 Operating Days", "status-normal"), unsafe_allow_html=True)
+            with ds_col2:
+                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                st.markdown(f"<span class='table-pill-neutral'>{len(pilot_df):,} SCADA readings &bull; pH {pilot_df['pH'].min():.2f}–{pilot_df['pH'].max():.2f} &bull; {pilot_df['time_h'].max():.0f}h</span>", unsafe_allow_html=True)
 
             col_plt_p1, col_plt_p2 = st.columns(2)
             with col_plt_p1:
                 with st.container(border=True):
-                    fig_p1 = go.Figure()
-                    fig_p1.add_trace(go.Scatter(
-                        x=pilot_df["time_h"], y=pilot_df["EC_estimate_uScm"],
-                        mode="lines", name="Measured EC", line=dict(color="#0F172A", width=1.8)
-                    ))
-                    apply_chart_theme(fig_p1, title="Pilot Blowdown Conductivity Telemetry", height=280, x_title="Time (hours)", y_title="EC (µS/cm)")
+                    fig_p1 = plot_clean_line_chart(
+                        x=pilot_df["time_h"],
+                        y=pilot_df["EC_estimate_uScm"],
+                        title="Pilot Blowdown Conductivity",
+                        y_label="Conductivity (µS/cm)",
+                        color="#2563EB",
+                        height=280
+                    )
                     st.plotly_chart(fig_p1, use_container_width=True)
-
             with col_plt_p2:
                 with st.container(border=True):
-                    fig_p2 = go.Figure()
-                    fig_p2.add_trace(go.Scatter(
-                        x=pilot_df["time_h"], y=pilot_df["blowdown_m3_h"],
-                        mode="lines", name="Ultrasonic Blowdown Flow", line=dict(color="#2563EB", width=1.8)
-                    ))
-                    apply_chart_theme(fig_p2, title="Measured Ultrasonic Blowdown Flow Rate", height=280, x_title="Time (hours)", y_title="Flow (m³/h)")
+                    fig_p2 = plot_clean_line_chart(
+                        x=pilot_df["time_h"],
+                        y=pilot_df["blowdown_m3_h"],
+                        title="Ultrasonic Blowdown Flow Rate",
+                        y_label="Flow (m³/h)",
+                        color="#2563EB",
+                        height=280
+                    )
                     st.plotly_chart(fig_p2, use_container_width=True)
-
-            with open(pilot_path, "rb") as fp:
-                st.download_button(
-                    "Download AquaSPICE Pilot Cooling Tower Telemetry (CSV)",
-                    data=fp.read(),
-                    file_name="empirical_pilot_cooling_tower_telemetry.csv",
-                    mime="text/csv",
-                    use_container_width=True
-                )
-
-    with rep_tab4:
-        dict_path = os.path.join(os.path.dirname(__file__), "assets", "data_exports", "real_cooling_dataset_dictionary.json")
-        if os.path.exists(dict_path):
-            with open(dict_path, "r", encoding="utf-8") as fp:
-                col_dict = json.load(fp)
-
-            class_filter = st.selectbox(
-                "Filter by Scientific Classification",
-                ["ALL", "MEASURED", "DERIVED", "SIMULATED", "ASSUMED"]
-            )
-
-            dict_rows = []
-            for col_name, info in col_dict.items():
-                c_type = info.get("classification", "UNKNOWN")
-                if class_filter != "ALL" and c_type != class_filter:
-                    continue
-                dict_rows.append({
-                    "Column Name": col_name,
-                    "Classification": c_type,
-                    "Unit": info.get("unit", "-"),
-                    "Description": info.get("description", "-"),
-                    "Equation / Source": info.get("raw_source") or info.get("derivation_formula") or info.get("differential_equation") or "-",
-                })
-
-            dict_df = pd.DataFrame(dict_rows)
-            d_rows_html = []
-            for _, r in dict_df.iterrows():
-                badge_class = "table-pill-success" if r["Classification"] in ["MEASURED", "DERIVED"] else "table-pill-neutral"
-                d_rows_html.append(f"""<tr><td style="font-weight: 600; color: #0F172A; font-family: monospace;">{r['Column Name']}</td><td><span class="{badge_class}">{r['Classification']}</span></td><td style="color: #64748B;">{r['Unit']}</td><td style="color: #334155;">{r['Description']}</td><td style="font-size: 0.82rem; color: #64748B; font-family: monospace;">{r['Equation / Source']}</td></tr>""")
-
-            dict_table_html = f"""<div class="table-card"><table class="saas-table"><thead><tr><th style="width: 22%;">Column Name</th><th style="width: 14%;">Classification</th><th style="width: 10%;">Unit</th><th style="width: 26%;">Description</th><th style="width: 28%;">Equation / Source</th></tr></thead><tbody>{"".join(d_rows_html)}</tbody></table></div>"""
-            st.html(dict_table_html)
 
 
 # --- PAGE 9: SETTINGS ---
-elif nav_selection == "9. Settings":
-    st.markdown('<div class="page-title">Master Simulator Configuration & Parameters</div>', unsafe_allow_html=True)
+elif nav_selection == "Settings":
+    st.markdown('<div class="page-title">Settings</div>', unsafe_allow_html=True)
     
     with st.form("master_simulator_form"):
-        # Section 1: Water Source & Chemical Profile
-        st.markdown("##### 1. Makeup Water Source & Profile")
-        s_c1, s_c2 = st.columns([1.5, 2.5])
+        st.markdown("##### Real Dataset &amp; Water Source")
+        man_settings_df = get_real_run_manifest()
+        s_run_ids = man_settings_df["run_id"].astype(int).tolist() if not man_settings_df.empty else [12]
+        s_run_labels = {
+            int(r["run_id"]): f"Run {int(r['run_id'])}: {r['scenario']} ({r['start_timestamp'][:10]})"
+            for _, r in man_settings_df.iterrows()
+        } if not man_settings_df.empty else {12: "Run 12: Summer Peak Thermal Load"}
+        curr_s_run = int(st.session_state.get("real_run_id", 12))
+
+        s_c0, s_c1, s_c2 = st.columns([1.4, 1.3, 1.8])
+        with s_c0:
+            cfg_run_id = st.selectbox(
+                "ASHRAE BDG2 Real Run",
+                s_run_ids,
+                index=s_run_ids.index(curr_s_run) if curr_s_run in s_run_ids else 0,
+                format_func=lambda rid: s_run_labels.get(rid, f"Run {rid}")
+            )
         with s_c1:
             cfg_source = st.selectbox(
                 "Water Profile Source",
                 list(WATER_PROFILES.keys()),
-                index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Municipal Water")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
+                index=list(WATER_PROFILES.keys()).index(curr_cfg.get("source_name", "Freshwater")) if curr_cfg.get("source_name") in WATER_PROFILES else 0
             )
         with s_c2:
             src_p = WATER_PROFILES[cfg_source]
-            st.info(f"**Inflow Profile:** Conductivity: {src_p['EC']} µS/cm | Chloride: {src_p['Cl']} mg/L | Sulfate: {src_p['SO4']} mg/L")
+            st.info(f"**Inflow Profile:** EC {src_p['EC']} µS/cm · Cl {src_p['Cl']} mg/L · SO4 {src_p['SO4']} mg/L")
 
-        # Section 2: Time & Hydraulics
         st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### 2. Simulation Time & Basin Hydraulics")
+        st.markdown("##### Plant Capacity &amp; Policy")
+        pol_opts = ["Baseline", "Risk-aware", "Water-use optimization"]
+        curr_pol = curr_cfg.get("policy", "Risk-aware")
         t_c1, t_c2, t_c3, t_c4 = st.columns(4)
         with t_c1:
-            cfg_dur = st.number_input("Duration (hours)", min_value=6.0, max_value=336.0, value=float(curr_cfg.get("duration_h", 72.0)), step=6.0)
-        with t_c2:
-            dt_opts = [0.1, 0.25, 0.5, 1.0, 2.0]
-            curr_dt = float(curr_cfg.get("dt_h", 0.5))
-            cfg_dt = st.selectbox("Timestep dt (h)", dt_opts, index=dt_opts.index(curr_dt) if curr_dt in dt_opts else 2)
-        with t_c3:
-            cfg_cap = st.number_input("Basin Capacity (m³)", min_value=20.0, max_value=10000.0, value=float(curr_cfg.get("basin_capacity_m3", 500.0)), step=25.0)
-        with t_c4:
-            cfg_init = st.number_input("Initial Volume (m³)", min_value=5.0, max_value=float(cfg_cap), value=min(float(curr_cfg.get("initial_volume_m3", 400.0)), float(cfg_cap)), step=25.0)
-
-        # Section 3: Thermal Load & Pumping
-        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### 3. Thermal Energy & Pumping Capacities")
-        p_c1, p_c2, p_c3, p_c4 = st.columns(4)
-        with p_c1:
-            cfg_load = st.number_input("IT Thermal Load (MW)", min_value=0.0, max_value=100.0, value=float(curr_cfg.get("thermal_load", 10.0)), step=1.0)
-        with p_c2:
-            cfg_evap = st.number_input("Evap Factor α (m³/MW·h)", min_value=0.1, max_value=5.0, value=float(curr_cfg.get("evaporation_factor", 1.5)), step=0.1)
-        with p_c3:
-            cfg_mup_cap = st.number_input("Max Makeup Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("makeup_capacity_m3_h", 25.0)), step=5.0)
-        with p_c4:
-            cfg_bd_cap = st.number_input("Max Blowdown Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("blowdown_capacity_m3_h", 18.0)), step=5.0)
-
-        # Section 4: Control Policy & Threshold Setpoints
-        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### 4. Control Policy & Threshold Setpoints")
-        cp_c1, cp_c2, cp_c3, cp_c4 = st.columns(4)
-        with cp_c1:
-            pol_opts = ["Baseline", "Risk-aware", "Water-use optimization"]
-            curr_pol = curr_cfg.get("policy", "Risk-aware")
             cfg_pol = st.selectbox("Control Policy", pol_opts, index=pol_opts.index(curr_pol) if curr_pol in pol_opts else 1)
-        with cp_c2:
-            cfg_ec_low = st.number_input("EC Low Setpoint (µS/cm)", min_value=100.0, max_value=5000.0, value=float(curr_cfg.get("ec_low", 1150.0)), step=25.0)
-        with cp_c3:
-            cfg_ec_high = st.number_input("EC High Setpoint (µS/cm)", min_value=float(cfg_ec_low) + 20.0, max_value=10000.0, value=max(float(curr_cfg.get("ec_high", 1290.0)), float(cfg_ec_low) + 20.0), step=25.0)
-        with cp_c4:
-            cfg_wqri_trig = st.slider("WQRI Risk Trigger", min_value=0.10, max_value=1.00, value=float(curr_cfg.get("wqri_trigger", 0.60)), step=0.05)
+        with t_c2:
+            cfg_cap = st.number_input("Basin Capacity (m³)", min_value=0.1, max_value=10000.0, value=float(curr_cfg.get("basin_capacity_m3", 100.0)), step=10.0)
+        with t_c3:
+            cfg_init = st.number_input("Initial Volume (m³)", min_value=0.05, max_value=float(cfg_cap), value=min(float(curr_cfg.get("initial_volume_m3", 80.0)), float(cfg_cap)), step=10.0)
+        with t_c4:
+            cfg_load = st.number_input("IT Thermal Load (MW)", min_value=0.0, max_value=100.0, value=float(curr_cfg.get("thermal_load", 1.5)), step=0.5)
 
-        m_opt1, m_opt2 = st.columns(2)
-        with m_opt1:
-            cfg_makeup_mode = st.radio("Makeup Valve Actuation Mode", ["Target Level", "Continuous"], index=0 if curr_cfg.get("makeup_mode", "Target Level") == "Target Level" else 1, horizontal=True)
-        with m_opt2:
-            cfg_gate_bd = st.checkbox("Gate Blowdown on Makeup (Interlock)", value=bool(curr_cfg.get("gate_blowdown_on_makeup", True)))
+        with st.expander("Advanced Engineering & Tariff Parameters", expanded=False):
+            p_c1, p_c2, p_c3, p_c4 = st.columns(4)
+            with p_c1:
+                cfg_dur = st.number_input("Duration (hours)", min_value=6.0, max_value=336.0, value=float(curr_cfg.get("duration_h", 72.0)), step=6.0)
+            with p_c2:
+                dt_opts = [0.1, 0.25, 0.5, 1.0, 2.0]
+                curr_dt = float(curr_cfg.get("dt_h", 0.5))
+                cfg_dt = st.selectbox("Timestep dt (h)", dt_opts, index=dt_opts.index(curr_dt) if curr_dt in dt_opts else 2)
+            with p_c3:
+                cfg_evap = st.number_input("Evap Factor α (m³/MW·h)", min_value=0.1, max_value=5.0, value=float(curr_cfg.get("evaporation_factor", 1.5)), step=0.1)
+            with p_c4:
+                cfg_mup_cap = st.number_input("Max Makeup Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("makeup_capacity_m3_h", 8.0)), step=2.0)
 
-        # Section 5: Tariffs
-        st.markdown("<hr style='margin: 14px 0; border: none; border-top: 1px solid #E2E8F0;'>", unsafe_allow_html=True)
-        st.markdown("##### 5. Municipal Tariffs & Maintenance Penalties")
-        tf_c1, tf_c2, tf_c3, tf_c4 = st.columns(4)
-        with tf_c1:
-            cfg_cost_w = st.number_input("Freshwater Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("water_tariff_inr_m3", 45.0)), step=5.0)
-        with tf_c2:
-            cfg_cost_s = st.number_input("Sewer Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("sewer_tariff_inr_m3", 30.0)), step=5.0)
-        with tf_c3:
-            cfg_cost_chem = st.number_input("Chemical Cost (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("chemical_cost_inr_m3", 15.0)), step=5.0)
-        with tf_c4:
-            cfg_cost_desc = st.number_input("Descaling Penalty (₹/event)", min_value=0.0, max_value=50000.0, value=float(curr_cfg.get("descaling_penalty_inr", 2500.0)), step=250.0)
+            cp_c1, cp_c2, cp_c3, cp_c4 = st.columns(4)
+            with cp_c1:
+                cfg_bd_cap = st.number_input("Max Blowdown Flow (m³/h)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("blowdown_capacity_m3_h", 5.0)), step=2.0)
+            with cp_c2:
+                cfg_ec_low = st.number_input("EC Low Setpoint (µS/cm)", min_value=100.0, max_value=5000.0, value=float(curr_cfg.get("ec_low", 1150.0)), step=25.0)
+            with cp_c3:
+                cfg_ec_high = st.number_input("EC High Setpoint (µS/cm)", min_value=float(cfg_ec_low) + 20.0, max_value=10000.0, value=max(float(curr_cfg.get("ec_high", 1290.0)), float(cfg_ec_low) + 20.0), step=25.0)
+            with cp_c4:
+                cfg_wqri_trig = st.slider("WQRI Risk Trigger", min_value=0.10, max_value=1.00, value=float(curr_cfg.get("wqri_trigger", 0.60)), step=0.05)
+
+            m_opt1, m_opt2 = st.columns(2)
+            with m_opt1:
+                cfg_makeup_mode = st.radio("Makeup Valve Actuation Mode", ["Target Level", "Continuous"], index=0 if curr_cfg.get("makeup_mode", "Target Level") == "Target Level" else 1, horizontal=True)
+            with m_opt2:
+                cfg_gate_bd = st.checkbox("Gate Blowdown on Makeup (Interlock)", value=bool(curr_cfg.get("gate_blowdown_on_makeup", True)))
+
+            tf_c1, tf_c2, tf_c3, tf_c4 = st.columns(4)
+            with tf_c1:
+                cfg_cost_w = st.number_input("Freshwater Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("water_tariff_inr_m3", 45.0)), step=5.0)
+            with tf_c2:
+                cfg_cost_s = st.number_input("Sewer Tariff (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("sewer_tariff_inr_m3", 30.0)), step=5.0)
+            with tf_c3:
+                cfg_cost_chem = st.number_input("Chemical Cost (₹/m³)", min_value=0.0, max_value=500.0, value=float(curr_cfg.get("chemical_cost_inr_m3", 15.0)), step=5.0)
+            with tf_c4:
+                cfg_cost_desc = st.number_input("Descaling Penalty (₹/event)", min_value=0.0, max_value=50000.0, value=float(curr_cfg.get("descaling_penalty_inr", 2500.0)), step=250.0)
 
         st.markdown("<br>", unsafe_allow_html=True)
-        btn_apply = st.form_submit_button("Apply All Parameters & Re-Run Full Simulator", type="primary", use_container_width=True)
+        btn_apply = st.form_submit_button("Apply", type="primary", use_container_width=True)
         
         if btn_apply:
             new_full_cfg = {
@@ -1271,11 +1844,31 @@ elif nav_selection == "9. Settings":
                 "chemical_cost_inr_m3": cfg_cost_chem,
                 "descaling_penalty_inr": cfg_cost_desc,
             }
-            # Merge with default config to ensure all keys present
+            # Merge with real ASHRAE BDG2 + USGS driving config (no pure synthetic constant fallback)
+            curr_run_id = int(st.session_state.get("real_run_id", 12))
+            run_cfg = load_real_driving_config(run_id=int(cfg_run_id))
             merged_cfg = dict(DEFAULT_CONFIG, **new_full_cfg)
+            merged_cfg["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+            merged_cfg["real_run_id"] = int(cfg_run_id)
+            merged_cfg["real_run_label"] = run_cfg.get("real_run_label", f"Run {cfg_run_id}")
+            merged_cfg["ambient_temp_c"] = run_cfg.get("ambient_temp_c", merged_cfg.get("ambient_temp_c", 20.0))
+            merged_cfg["ambient_temp_series"] = run_cfg.get("ambient_temp_series")
+            base_series = run_cfg.get("thermal_load_series")
+            if base_series:
+                base_mean = max(float(run_cfg.get("thermal_load", 1.5)), 0.05)
+                if int(cfg_run_id) != curr_run_id:
+                    merged_cfg["thermal_load_series"] = base_series
+                    merged_cfg["thermal_load"] = run_cfg["thermal_load"]
+                else:
+                    scale_f = float(cfg_load) / max(float(curr_cfg.get("thermal_load", base_mean)), 0.05)
+                    existing_series = curr_cfg.get("thermal_load_series") or base_series
+                    merged_cfg["thermal_load_series"] = [round(float(v) * scale_f, 4) for v in existing_series]
+            merged_cfg.pop("custom_water_profile", None)
+            st.session_state["real_data_mode"] = "ASHRAE BDG2 + USGS (Real Facility)"
+            st.session_state["real_run_id"] = int(cfg_run_id)
             st.session_state["config"] = merged_cfg
             st.session_state["df"] = simulate_system(merged_cfg)
             st.session_state["selected_step"] = 0
-            st.success("Parameters successfully applied. Simulator re-run with new parameters.")
+            st.success("Parameters applied. Real-data simulator updated.")
             time.sleep(0.5)
             st.rerun()

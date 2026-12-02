@@ -19,7 +19,11 @@ import pandas as pd
 from engine.models import WATER_PROFILES, DEFAULT_CONFIG
 
 
-def calculate_ec(chloride_mg_l: float, source_name: str) -> float:
+def calculate_ec(
+    chloride_mg_l: float,
+    source_name: str,
+    custom_source: Optional[Dict[str, float]] = None,
+) -> float:
     """
     Illustrative chloride-based electrical conductivity (EC) proxy.
     
@@ -27,9 +31,12 @@ def calculate_ec(chloride_mg_l: float, source_name: str) -> float:
     Conductivity in real industrial water depends on total dissolved solids (TDS),
     ionic strength, speciation, and temperature.
     """
-    if source_name not in WATER_PROFILES:
-        source_name = "Freshwater"
-    source = WATER_PROFILES[source_name]
+    if isinstance(custom_source, dict) and "EC" in custom_source and "Cl" in custom_source:
+        source = custom_source
+    else:
+        if source_name not in WATER_PROFILES:
+            source_name = "Freshwater"
+        source = WATER_PROFILES[source_name]
     source_chloride = max(float(source["Cl"]), 1e-9)
 
     estimated_ec = (
@@ -322,10 +329,15 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
     """
     validate_config(config)
 
-    source_name = config.get("source_name", "Freshwater")
-    if source_name not in WATER_PROFILES:
-        source_name = "Freshwater"
-    source = WATER_PROFILES[source_name]
+    custom_profile = config.get("custom_water_profile")
+    if isinstance(custom_profile, dict) and "EC" in custom_profile:
+        source = custom_profile
+        source_name = config.get("source_name", "Dynamic Manifold Blend")
+    else:
+        source_name = config.get("source_name", "Freshwater")
+        if source_name not in WATER_PROFILES:
+            source_name = "Freshwater"
+        source = WATER_PROFILES[source_name]
 
     duration_h = float(config["duration_h"])
     dt_h = float(config["dt_h"])
@@ -407,7 +419,7 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         eff_amb = ambient_temp if step_amb is None else step_amb
 
         concs = get_concentrations(volume)
-        ec_est = calculate_ec(concs["Cl_mg_l"], source_name)
+        ec_est = calculate_ec(concs["Cl_mg_l"], source_name, custom_source=source)
         
         # 5 First-Class Parameters:
         # 1. TDS: derived from ionic mass accumulation
@@ -516,7 +528,7 @@ def simulate_system(config: Dict[str, Any]) -> pd.DataFrame:
         curr_amb = float(ambient_temp_series[step]) if ambient_temp_series is not None and step < len(ambient_temp_series) else ambient_temp
 
         prev_concs = get_concentrations(volume)
-        prev_ec = calculate_ec(prev_concs["Cl_mg_l"], source_name)
+        prev_ec = calculate_ec(prev_concs["Cl_mg_l"], source_name, custom_source=source)
         prev_tds = max(prev_ec * tds_factor, 1.0)
         source_ca = max(float(source["Ca"]), 1e-9)
         prev_hardness = max(source_hardness * (prev_concs["Ca_mg_l"] / source_ca), 1.0)

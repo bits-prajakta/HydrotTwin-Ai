@@ -72,6 +72,16 @@ WATER_PROFILES: Dict[str, Dict[str, float]] = {
         "SO4": 0.850,
         "Ca": 2.400,
     },
+    "USGS River 03431083 (Real)": {
+        "pH": 8.3,            # Measured median from USGS 03431083 (30d)
+        "TDS": 399.1,         # 614 * 0.65
+        "Hardness": 201.6,
+        "EC": 614.0,          # Measured median EC (uS/cm)
+        "Temperature": 15.25, # Measured median water temp (C)
+        "Cl": 1.265,
+        "SO4": 0.591,
+        "Ca": 2.016,
+    },
 }
 
 DEFAULT_CONFIG: Dict[str, Any] = {
